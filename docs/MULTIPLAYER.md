@@ -265,7 +265,7 @@ python3 -m http.server 8000                 # the repo root, so the page finds t
 # player 2: http://localhost:8000/web/?p2p=join&room=myroom&signal=http://localhost:8787
 ```
 
-The **Create online lobby** button does the same with a fresh random room name (`k7m-q2xp`) and
+The menu's **Online match** button does the same with a fresh random room name (`k7m-q2xp`) and
 shows the host the joiner's link to share. A lobby stays open while its host keeps polling for an
 answer.
 
