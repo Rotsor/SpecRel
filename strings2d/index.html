@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Relativistic Strings</title>
+<style>
+  :root {
+    --bg: #070a12; --panel: #101626; --panel2: #0c1120; --border: #23304d; --text: #e4ecff;
+    --muted: #8fa3c7; --accent: #ff9944; --cyan: #66f2ff; --green: #a8ff80; --violet: #c49bff;
+    --red: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; }
+  body { display: flex; flex-direction: column; min-height: 100vh; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 10px 16px 6px; }
+  header h1 { margin: 0; font-size: 15px; color: var(--accent); letter-spacing: .4px; }
+  header .sub { color: var(--muted); font-size: 12px; }
+  header a { color: var(--cyan); font-size: 12px; margin-left: auto; }
+  main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 10px; padding: 0 16px 16px; }
+  @media (max-width: 900px) { main { grid-template-columns: minmax(0, 1fr); } }
+  .view { position: sticky; top: 8px; height: calc(100vh - 60px); min-height: 360px; background: #04060b;
+    border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  @media (max-width: 900px) { .view { position: relative; top: 0; height: 62vh; } }
+  #stage { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .overlay { position: absolute; left: 10px; top: 8px; pointer-events: none; color: var(--muted); font-size: 12px;
+    text-shadow: 0 0 4px #000; white-space: pre; }
+  .overlay b { color: var(--text); font-weight: 600; }
+  aside { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  section { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 10px; }
+  section h2 { margin: 0 0 8px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; font-weight: 600; }
+  select, button { background: var(--panel2); color: var(--text); border: 1px solid var(--border); border-radius: 4px;
+    font: inherit; padding: 5px 9px; cursor: pointer; }
+  button:hover, select:hover { border-color: #3b5284; }
+  select { width: 100%; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .param { display: grid; grid-template-columns: 128px 1fr 52px; gap: 6px; align-items: center; margin-top: 6px; }
+  .param label { color: var(--muted); font-size: 12px; }
+  .param output { text-align: right; font-size: 12px; }
+  .param input[type=range] { width: 100%; accent-color: var(--cyan); }
+  .check { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 12px; margin-top: 6px; }
+  .check input { accent-color: var(--cyan); }
+  .desc { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
+  table.num { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+  table.num td { padding: 1px 0; }
+  table.num td:first-child { color: var(--muted); }
+  table.num td:last-child { text-align: right; }
+  table.num tr.total td { border-top: 1px solid var(--border); color: var(--text); padding-top: 3px; }
+  .readout { white-space: pre-wrap; font-size: 12px; color: var(--text); }
+  .readout .dim { color: var(--muted); }
+  .good { color: var(--green); } .warn { color: var(--accent); } .bad { color: var(--red); }
+  details { color: var(--muted); font-size: 12px; }
+  details summary { cursor: pointer; color: var(--text); }
+  details p { margin: 6px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>RELATIVISTIC STRINGS</h1>
+  <span class="sub">2D · Nambu&ndash;Goto strings and point masses · c = 1 · tension &mu; = 1</span>
+  <a href="../spec-rel/">SpecRel 4D &rarr;</a>
+</header>
+<main>
+  <div class="view">
+    <canvas id="stage"></canvas>
+    <div class="overlay" id="hud"></div>
+  </div>
+  <aside>
+    <section>
+      <h2>Scenario</h2>
+      <select id="scenario"></select>
+      <div id="params"></div>
+      <p class="desc" id="scenario-desc"></p>
+    </section>
+    <section>
+      <h2>Playback</h2>
+      <div class="row">
+        <button id="play">Pause</button>
+        <button id="step">Step</button>
+        <button id="reset">Restart</button>
+      </div>
+      <div class="param"><label for="speed">Sim speed (c per s)</label><input type="range" id="speed" min="-3" max="1.6" step="0.05" value="-0.5" /><output id="speed-out"></output></div>
+      <label class="check"><input type="checkbox" id="show-ticks" checked /> Energy markers (equal energy between dots)</label>
+      <label class="check"><input type="checkbox" id="show-light" checked /> Light fronts from kicks and reconnections</label>
+      <label class="check"><input type="checkbox" id="show-trail" checked /> Bead trails</label>
+      <label class="check"><input type="checkbox" id="do-reconnect" checked /> Loops reconnect where they touch</label>
+    </section>
+    <section>
+      <h2>Conservation</h2>
+      <table class="num" id="cons"></table>
+    </section>
+    <section>
+      <h2>Scenario readout</h2>
+      <div class="readout" id="readout"></div>
+    </section>
+    <section>
+      <details>
+        <summary>How the model works</summary>
+        <p>A Nambu&ndash;Goto string is the ideal relativistic string: its tension equals its energy per unit length, so transverse waves travel along it at exactly c. Label the string by &sigma;, the energy to one side of a point (divided by &mu;). Then every free motion is the sum of two waves, x(&sigma;,t) = &frac12;[a(t+&sigma;) + b(t&minus;&sigma;)], where a and b are curves traced at unit speed. This page stores a and b as tables and evaluates the string at any time directly; nothing in the string's interior is time-stepped.</p>
+        <p>A point of the string moves at &frac12;|a&prime;+b&prime;|, always perpendicular to the string. Where a&prime; = b&prime; it reaches c: a cusp. Colour shows that speed. The dots sit at equal steps of &sigma;, so there is the same energy between neighbours: fast parts of the string carry more energy per unit length.</p>
+        <p>Ends turn the incoming wave into the outgoing one. A pin reflects it with a sign flip. A free end reflects it unchanged, and moves at c. A bead (point mass m) follows dp/dt = &mu;[a&prime;(1+&sigma;&#775;) &minus; v], and its &sigma; drifts as it trades energy with the string; that is the only ODE here. The pull on a bead is always &mu; along the string, whatever its length: there is no rest length and you cannot tug along the string, only wiggle it sideways.</p>
+        <p>When two strings touch they exchange partners at that single event. Nothing else changes at that instant: the news spreads along both strings as kinks at c, inside the violet light front. Energy and momentum are just re-partitioned.</p>
+        <p>What is not physical here. In 2D two strings overlap for a while, so "where they first touch" depends on the frame; in 3D strings meet at isolated events and the rule is frame-independent. So the rule used here is: exchange partners at the first touch, let the rest of that overlap pass through, and be ready again once nothing overlaps. A touch that would pinch off a loop shorter than 0.15 is ignored. A loop that is symmetric about its centre collapses to a point and passes through itself.</p>
+      </details>
+    </section>
+  </aside>
+</main>
+<script>
+"use strict";
+
+// ---------------------------------------------------------------------------------------------
+// Physics core (no DOM). Units: c = 1, string tension = energy per unit sigma = MU.
+//
+// A string is x(sigma, t) = [a(t + sigma) + b(t - sigma)] / 2 with |a'| = |b'| = 1.
+// a is the wave running towards smaller sigma, b the one running towards larger sigma.
+// Velocity is (a' + b') / 2, tangent is (a' - b') / 2.
+// ---------------------------------------------------------------------------------------------
+
+const MU = 1;
+const DT = 0.004;       // substep: bead ODE and contact detection
+const SEG = 0.02;       // polyline resolution in sigma
+const L_MIN = 0.15;     // a touch that would pinch off a loop shorter than this is ignored
+
+/** A sampled curve s -> (x, y), linear between samples; optionally quasi-periodic. */
+class Wave {
+  constructor(p, x, y, period = 0) {
+    this.p = p; this.x = x; this.y = y; this.period = period; this.hint = 0;
+    const n = p.length - 1;
+    this.dx = period ? x[n] - x[0] : 0;
+    this.dy = period ? y[n] - y[0] : 0;
+    this._k = 0; this._s = 0;
+  }
+  /** Index of the sample interval holding s (clamped); leaves the reduced s and wrap count. */
+  seg(s) {
+    const p = this.p, n = p.length - 1;
+    let k = 0;
+    if (this.period) { k = Math.floor((s - p[0]) / this.period); s -= k * this.period; }
+    let i = Math.min(this.hint, n - 1);
+    if (!(p[i] <= s && s <= p[i + 1])) {
+      let lo = 0, hi = n - 1;
+      while (lo < hi) { const m = (lo + hi + 1) >> 1; if (p[m] <= s) lo = m; else hi = m - 1; }
+      i = lo; this.hint = i;
+    }
+    this._k = k; this._s = s;
+    return i;
+  }
+  at(s, out) {
+    const i = this.seg(s), p = this.p, f = (this._s - p[i]) / (p[i + 1] - p[i]);
+    out[0] = this.x[i] + f * (this.x[i + 1] - this.x[i]) + this._k * this.dx;
+    out[1] = this.y[i] + f * (this.y[i + 1] - this.y[i]) + this._k * this.dy;
+    return out;
+  }
+  slope(s, out) {
+    const i = this.seg(s), d = this.p[i + 1] - this.p[i];
+    out[0] = (this.x[i + 1] - this.x[i]) / d;
+    out[1] = (this.y[i + 1] - this.y[i]) / d;
+    return out;
+  }
+  push(s, x, y) {
+    const n = this.p.length - 1;
+    if (s - this.p[n] < 1e-13) { this.x[n] = x; this.y[n] = y; return; }
+    this.p.push(s); this.x.push(x); this.y.push(y);
+  }
+  end(out) { const n = this.p.length - 1; out[0] = this.x[n]; out[1] = this.y[n]; return out; }
+}
+
+function waveFromFn(fn, p0, p1, n, period = 0) {
+  const p = [], x = [], y = [];
+  for (let i = 0; i <= n; i++) { const s = p0 + (p1 - p0) * i / n, v = fn(s); p.push(s); x.push(v[0]); y.push(v[1]); }
+  return new Wave(p, x, y, period);
+}
+
+/**
+ * Waves for a string that at t = 0 lies along the polyline pts and moves with velocity velAt
+ * (only the part perpendicular to the string is physical). sigma grows by dl * gamma.
+ */
+function wavesFromShape(pts, velAt, closed) {
+  const sp = [0], ax = [pts[0][0]], ay = [pts[0][1]], bx = [pts[0][0]], by = [pts[0][1]];
+  let sig = 0;
+  for (let j = 0; j + 1 < pts.length; j++) {
+    const dx = pts[j + 1][0] - pts[j][0], dy = pts[j + 1][1] - pts[j][1], dl = Math.hypot(dx, dy);
+    if (dl < 1e-14) continue;
+    let vx = 0, vy = 0;
+    if (velAt) {
+      const v = velAt((pts[j][0] + pts[j + 1][0]) / 2, (pts[j][1] + pts[j + 1][1]) / 2);
+      const tx = dx / dl, ty = dy / dl, along = v[0] * tx + v[1] * ty;
+      vx = v[0] - along * tx; vy = v[1] - along * ty;
+    }
+    const ds = dl / Math.sqrt(1 - vx * vx - vy * vy), k = sp.length - 1;
+    sig += ds; sp.push(sig);
+    ax.push(ax[k] + dx + vx * ds); ay.push(ay[k] + dy + vy * ds);
+    bx.push(bx[k] + dx - vx * ds); by.push(by[k] + dy - vy * ds);
+  }
+  const per = closed ? sig : 0;
+  return {
+    a: new Wave(sp, ax, ay, per),
+    b: new Wave(sp.map(s => -s).reverse(), bx.reverse(), by.reverse(), per),
+    L: sig,
+  };
+}
+
+/** The same null curve seen after an active boost by velocity (bx, by). */
+function boostWave(w, bx, by) {
+  const b2 = bx * bx + by * by;
+  if (b2 < 1e-30) return w;
+  const g = 1 / Math.sqrt(1 - b2), n = w.p.length;
+  const p = new Array(n), x = new Array(n), y = new Array(n);
+  for (let i = 0; i < n; i++) {
+    const bs = bx * w.x[i] + by * w.y[i], k = (g - 1) * bs / b2 + g * w.p[i];
+    p[i] = g * (w.p[i] + bs); x[i] = w.x[i] + k * bx; y[i] = w.y[i] + k * by;
+  }
+  return new Wave(p, x, y, w.period ? p[n - 1] - p[0] : 0);
+}
+
+function closedLoop(a, b) { return { closed: true, a, b, L: a.period }; }
+function boostLoop(S, bx, by) { return closedLoop(boostWave(S.a, bx, by), boostWave(S.b, bx, by)); }
+function translate(S, dx, dy) {
+  for (const w of [S.a, S.b]) for (let i = 0; i < w.p.length; i++) { w.x[i] += dx; w.y[i] += dy; }
+  return S;
+}
+/** Start the string tau later in its own history. */
+function timeShift(S, tau) {
+  for (const w of [S.a, S.b]) for (let i = 0; i < w.p.length; i++) w.p[i] -= tau;
+  return S;
+}
+
+const _a = [0, 0], _b = [0, 0], _c = [0, 0], _d = [0, 0];
+function pos(S, sig, t, out) {
+  S.a.at(t + sig, _a); S.b.at(t - sig, _b);
+  out[0] = (_a[0] + _b[0]) / 2; out[1] = (_a[1] + _b[1]) / 2; return out;
+}
+function vel(S, sig, t, out) {
+  S.a.slope(t + sig, _a); S.b.slope(t - sig, _b);
+  out[0] = (_a[0] + _b[0]) / 2; out[1] = (_a[1] + _b[1]) / 2; return out;
+}
+function tangent(S, sig, t, out) {
+  S.a.slope(t + sig, _a); S.b.slope(t - sig, _b);
+  out[0] = (_a[0] - _b[0]) / 2; out[1] = (_a[1] - _b[1]) / 2; return out;
+}
+
+// ---- Ends of open strings ----------------------------------------------------------------
+// With r = +sigma for the sigma = s0 end and r = -sigma for the s1 end, both ends obey the
+// same rule: the incoming wave is read at t + r, the outgoing one is written at t - r.
+
+const freeEnd = () => ({ type: "free" });
+const pinEnd = () => ({ type: "pin" });
+const beadEnd = (m, px, py) => ({ type: "bead", m, px, py, trail: [] });
+
+function beadRates(e, inc, px, py, r, t, out) {
+  inc.slope(t + r, _c);
+  const n = Math.hypot(_c[0], _c[1]) || 1, ax = _c[0] / n, ay = _c[1] / n;
+  const E = Math.sqrt(e.m * e.m + px * px + py * py), vx = px / E, vy = py / E;
+  const c = vx * ax + vy * ay, rd = (c - vx * vx - vy * vy) / (1 - c);
+  out[0] = MU * (ax * (1 + rd) - vx); out[1] = MU * (ay * (1 + rd) - vy); out[2] = rd;
+  out[3] = vx; out[4] = vy;
+}
+const _k1 = [0, 0, 0, 0, 0], _k2 = [0, 0, 0, 0, 0];
+
+/** Advance one end by dt; appends the outgoing wave sample; returns the new r. */
+function stepEnd(e, inc, outw, r, t, dt) {
+  let rNew = r, ox, oy;
+  inc.at(t + r, _a);
+  if (e.type === "bead") {
+    beadRates(e, inc, e.px, e.py, r, t, _k1);
+    beadRates(e, inc, e.px + _k1[0] * dt / 2, e.py + _k1[1] * dt / 2, r + _k1[2] * dt / 2, t + dt / 2, _k2);
+    e.px += _k2[0] * dt; e.py += _k2[1] * dt; rNew = r + _k2[2] * dt;
+    inc.at(t + dt + rNew, _b);
+    ox = 2 * _k2[3] * dt - (_b[0] - _a[0]); oy = 2 * _k2[4] * dt - (_b[1] - _a[1]);
+  } else {
+    inc.at(t + dt + r, _b);
+    const sgn = e.type === "pin" ? -1 : 1;
+    ox = sgn * (_b[0] - _a[0]); oy = sgn * (_b[1] - _a[1]);
+  }
+  outw.end(_d);
+  outw.push(t + dt - rNew, _d[0] + ox, _d[1] + oy);
+  return rNew;
+}
+
+function stepOpen(S, t, dt) {
+  if (S.dead) return;
+  if (S.s1 - S.s0 < 3 * dt) { S.dead = true; return; }
+  const s0 = stepEnd(S.ends[0], S.a, S.b, S.s0, t, dt);
+  const s1 = -stepEnd(S.ends[1], S.b, S.a, -S.s1, t, dt);
+  S.s0 = s0; S.s1 = s1;
+}
+
+const beadEnergy = e => e.type === "bead" ? Math.sqrt(e.m * e.m + e.px * e.px + e.py * e.py) : 0;
+
+// ---- Reconnection of closed loops ----------------------------------------------------------
+
+/** A loop made of pieces of existing strings, exact at time t. Pieces: {S, from, len}. */
+function loopFromPieces(pieces, t) {
+  const up = [t], ax = [], ay = [], vp = [t], bx = [], by = [];
+  const f = pieces[0];
+  f.S.a.at(t + f.from, _a); ax.push(_a[0]); ay.push(_a[1]);
+  f.S.b.at(t - f.from, _a); bx.push(_a[0]); by.push(_a[1]);
+  let sig = 0;
+  for (const { S, from, len } of pieces) {
+    const n = Math.max(1, Math.ceil(len / (SEG / 2))), h = len / n;
+    for (let i = 0; i < n; i++) {
+      const s0 = from + i * h, s1 = from + (i + 1) * h, k = ax.length - 1;
+      S.a.at(t + s0, _a); S.a.at(t + s1, _b);
+      ax.push(ax[k] + _b[0] - _a[0]); ay.push(ay[k] + _b[1] - _a[1]);
+      S.b.at(t - s0, _a); S.b.at(t - s1, _b);
+      bx.push(bx[k] + _b[0] - _a[0]); by.push(by[k] + _b[1] - _a[1]);
+      sig += h; up.push(t + sig); vp.push(t - sig);
+    }
+  }
+  return closedLoop(new Wave(up, ax, ay, sig), new Wave(vp.reverse(), bx.reverse(), by.reverse(), sig));
+}
+
+function polyOf(S, t) {
+  const lo = S.closed ? 0 : S.s0, span = S.closed ? S.L : S.s1 - S.s0;
+  const N = Math.max(S.closed ? 16 : 4, Math.min(600, Math.ceil(span / SEG)));
+  const xs = new Float64Array(N + 1), ys = new Float64Array(N + 1), o = [0, 0];
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (let i = 0; i <= N; i++) {
+    pos(S, lo + span * i / N, t, o); xs[i] = o[0]; ys[i] = o[1];
+    if (o[0] < x0) x0 = o[0]; if (o[0] > x1) x1 = o[0]; if (o[1] < y0) y0 = o[1]; if (o[1] > y1) y1 = o[1];
+  }
+  return { S, N, xs, ys, lo, span, x0, x1, y0, y1 };
+}
+
+class Sim {
+  constructor(world) {
+    this.strings = world.strings; this.view = world.view; this.reconnect = !!world.reconnect;
+    this.events = world.events || []; this.t = 0;
+    // Loops reconnect only at the first touch of an overlap; armed again once nothing overlaps.
+    this.armed = false;
+    this.splices = 0;
+    this.E0 = this.energy().total; this.P0 = this.momentum();
+    this.hasPins = this.strings.some(S => !S.closed && S.ends.some(e => e.type === "pin"));
+  }
+  energy() {
+    let string = 0, beads = 0;
+    for (const S of this.strings) {
+      if (S.closed) string += MU * S.L;
+      else { string += MU * (S.s1 - S.s0); beads += beadEnergy(S.ends[0]) + beadEnergy(S.ends[1]); }
+    }
+    return { string, beads, total: string + beads };
+  }
+  momentum() {
+    let px = 0, py = 0;
+    const t = this.t;
+    for (const S of this.strings) {
+      if (S.closed) { px += MU * (S.a.dx + S.b.dx) / 2; py += MU * (S.a.dy + S.b.dy) / 2; continue; }
+      S.a.at(t + S.s1, _a); S.a.at(t + S.s0, _b); px += MU * (_a[0] - _b[0]) / 2; py += MU * (_a[1] - _b[1]) / 2;
+      S.b.at(t - S.s0, _a); S.b.at(t - S.s1, _b); px += MU * (_a[0] - _b[0]) / 2; py += MU * (_a[1] - _b[1]) / 2;
+      for (const e of S.ends) if (e.type === "bead") { px += e.px; py += e.py; }
+    }
+    return [px, py];
+  }
+  /** First contact between closed loops at time tau, or null. */
+  contact(tau) {
+    const polys = this.strings.filter(S => S.closed).map(S => polyOf(S, tau));
+    for (let ia = 0; ia < polys.length; ia++) for (let ib = ia; ib < polys.length; ib++) {
+      const A = polys[ia], B = polys[ib];
+      if (A.x1 < B.x0 || B.x1 < A.x0 || A.y1 < B.y0 || B.y1 < A.y0) continue;
+      const same = ia === ib;
+      for (let i = 0; i < A.N; i++) {
+        const px = A.xs[i], py = A.ys[i], rx = A.xs[i + 1] - px, ry = A.ys[i + 1] - py;
+        const lox = Math.min(px, px + rx), hix = Math.max(px, px + rx);
+        const loy = Math.min(py, py + ry), hiy = Math.max(py, py + ry);
+        if (hix < B.x0 || lox > B.x1 || hiy < B.y0 || loy > B.y1) continue;
+        for (let j = same ? i + 2 : 0; j < B.N; j++) {
+          if (same && i === 0 && j === B.N - 1) continue;
+          const qx = B.xs[j], qy = B.ys[j], sx = B.xs[j + 1] - qx, sy = B.ys[j + 1] - qy;
+          if (Math.max(qx, qx + sx) < lox || Math.min(qx, qx + sx) > hix) continue;
+          if (Math.max(qy, qy + sy) < loy || Math.min(qy, qy + sy) > hiy) continue;
+          const den = rx * sy - ry * sx;
+          if (Math.abs(den) < 1e-18) continue;
+          const f = ((qx - px) * sy - (qy - py) * sx) / den, g = ((qx - px) * ry - (qy - py) * rx) / den;
+          if (f < 0 || f >= 1 || g < 0 || g >= 1) continue;
+          const x = px + f * rx, y = py + f * ry;
+          return { A: A.S, B: B.S, sA: (i + f) * A.span / A.N, sB: (j + g) * B.span / B.N, x, y };
+        }
+      }
+    }
+    return null;
+  }
+  /** Exchange partners at contact c, at time t. Only the tables change; no point moves. */
+  splice(c, t) {
+    let { A, B, sA, sB } = c;
+    const made = [];
+    if (A === B) {
+      const s1 = Math.min(sA, sB), s2 = Math.max(sA, sB);
+      if (Math.min(s2 - s1, A.L - (s2 - s1)) < L_MIN) return;
+      made.push(loopFromPieces([{ S: A, from: s1, len: s2 - s1 }], t));
+      made.push(loopFromPieces([{ S: A, from: s2, len: A.L - (s2 - s1) }], t));
+    } else {
+      const ta = tangent(A, sA, t, [0, 0]), tb = tangent(B, sB, t, [0, 0]);
+      let Bo = B;
+      // Join so the two strands turn away from each other: reverse B if it runs alongside A.
+      if (ta[0] * tb[0] + ta[1] * tb[1] > 0) { Bo = closedLoop(B.b, B.a); sB = -sB; }
+      made.push(loopFromPieces([{ S: A, from: sA, len: A.L }, { S: Bo, from: sB, len: B.L }], t));
+    }
+    this.strings = this.strings.filter(S => S !== A && S !== B);
+    this.strings.push(...made);
+    this.events.push({ x: c.x, y: c.y, t, kind: "splice" });
+    this.splices++;
+  }
+  kick(e, x, y, dpx, dpy) {
+    // An outside push: move the conservation baseline with it.
+    const E = beadEnergy(e);
+    e.px += dpx; e.py += dpy;
+    this.E0 += beadEnergy(e) - E; this.P0[0] += dpx; this.P0[1] += dpy;
+    this.events.push({ x, y, t: this.t, kind: "kick" });
+  }
+  advance(dt) {
+    const t0 = this.t, t1 = t0 + dt;
+    for (const S of this.strings) if (!S.closed) stepOpen(S, t0, dt);
+    this.t = t1;
+    if (this.reconnect) {
+      let c = this.contact(t1);
+      if (!c) this.armed = true;
+      else if (this.armed) {
+        let lo = t0, hi = t1;
+        for (let i = 0; i < 12; i++) {
+          const mid = (lo + hi) / 2, cm = this.contact(mid);
+          if (cm) { hi = mid; c = cm; } else lo = mid;
+        }
+        this.splice(c, hi);
+        this.armed = false;
+      }
+    }
+    for (const S of this.strings) if (!S.closed) {
+      const es = S.ends;
+      for (let k = 0; k < 2; k++) if (es[k].type === "bead") {
+        const tr = es[k].trail; pos(S, k ? S.s1 : S.s0, t1, _d);
+        if (!tr.length || Math.hypot(_d[0] - tr[tr.length - 2], _d[1] - tr[tr.length - 1]) > 0.01) {
+          tr.push(_d[0], _d[1]); if (tr.length > 1200) tr.splice(0, 2);
+        }
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Scenarios
+// ---------------------------------------------------------------------------------------------
+
+const TAU = 2 * Math.PI;
+function circlePts(R, M = 720) {
+  const pts = [];
+  for (let j = 0; j <= M; j++) pts.push([R * Math.cos(TAU * j / M), R * Math.sin(TAU * j / M)]);
+  return pts;
+}
+function polylinePts(corners, per = 120) {
+  const pts = [];
+  for (let k = 0; k + 1 < corners.length; k++) for (let i = 0; i < per; i++) {
+    const f = i / per;
+    pts.push([corners[k][0] + f * (corners[k + 1][0] - corners[k][0]), corners[k][1] + f * (corners[k + 1][1] - corners[k][1])]);
+  }
+  pts.push(corners[corners.length - 1]);
+  return pts;
+}
+/** Rigidly turning loop with k cusps whose tips, at radius tip, move at c. */
+function cuspLoop(k, tip, phase = 0) {
+  const n = k - 1, R = 2 * tip * n / (n + 1), L = TAU * R;
+  const a = waveFromFn(u => [R * Math.cos(u / R + phase), R * Math.sin(u / R + phase)], 0, L, 900, L);
+  const b = waveFromFn(v => [R / n * Math.cos(n * v / R - n * phase), R / n * Math.sin(n * v / R - n * phase)], -L, 0, 900, L);
+  return closedLoop(a, b);
+}
+function staticLoop(pts) { const w = wavesFromShape(pts, null, true); return closedLoop(w.a, w.b); }
+function openString(pts, velAt, e0, e1) {
+  const w = wavesFromShape(pts, velAt, false);
+  return { closed: false, a: w.a, b: w.b, s0: 0, s1: w.L, ends: [e0, e1] };
+}
+function dumbbell(m, v, kick) {
+  const g2 = 1 / (1 - v * v), r = m * g2 * v * v / MU, w = v / r, p = m * Math.sqrt(g2) * v;
+  const S = openString(polylinePts([[-r, 0], [r, 0]], 600), (x, y) => [0, w * x], beadEnd(m, 0, -p), beadEnd(m, 0, p + kick));
+  return { S, r, w };
+}
+const fmt = (x, d = 3) => (x >= 0 ? " " : "") + x.toFixed(d);
+
+const SCENARIOS = [
+  {
+    name: "Breathing loop",
+    desc: "A circular loop released at rest. Tension pulls it in, every point reaches c as it collapses to a point, and it passes through and re-expands. Its radius is exactly R cos(t/R).",
+    params: [{ id: "R", label: "Radius R", min: 0.5, max: 1.5, step: 0.05, value: 1 }],
+    build(P) { return { strings: [staticLoop(circlePts(P.R))], view: 1.8, R: P.R }; },
+    readout(sim, w) {
+      const S = sim.strings[0]; if (!S) return "";
+      const q = polyOf(S, sim.t); let r = 0;
+      for (let i = 0; i < q.N; i++) r += Math.hypot(q.xs[i], q.ys[i]);
+      r /= q.N; const ex = Math.abs(w.R * Math.cos(sim.t / w.R));
+      return `radius now      ${fmt(r, 5)}\nR |cos(t/R)|    ${fmt(ex, 5)}\n<span class="dim">period of the motion: &pi;R = ${(Math.PI * w.R).toFixed(3)}</span>`;
+    },
+  },
+  {
+    name: "Released polygon",
+    desc: "A polygon released at rest. Each corner splits into two kinks that run along the string at c in opposite directions; the straight parts stay put until a kink reaches them. With an odd number of sides it never collapses to a point.",
+    params: [{ id: "n", label: "Sides", min: 3, max: 8, step: 1, value: 4 }],
+    build(P) {
+      const c = [];
+      for (let k = 0; k <= P.n; k++) c.push([1.3 * Math.cos(TAU * k / P.n + 0.3), 1.3 * Math.sin(TAU * k / P.n + 0.3)]);
+      return { strings: [staticLoop(polylinePts(c))], view: 1.8 };
+    },
+    readout(sim) { const S = sim.strings[0]; return S ? `<span class="dim">period of the motion: L/2 = ${(S.L / 2).toFixed(3)}</span>` : ""; },
+  },
+  {
+    name: "Plucked string",
+    desc: "A string between two pins, pulled aside and released. The corner splits into two kinks that bounce between the pins. Between kinks the string is straight, and only the middle piece moves.",
+    params: [
+      { id: "q", label: "Pluck position", min: 0.1, max: 0.9, step: 0.05, value: 0.3 },
+      { id: "h", label: "Pluck height", min: 0.2, max: 1.4, step: 0.05, value: 0.9 },
+    ],
+    build(P) {
+      const pts = polylinePts([[-1.5, 0], [-1.5 + 3 * P.q, P.h], [1.5, 0]], 300);
+      return { strings: [openString(pts, null, pinEnd(), pinEnd())], view: 1.9 };
+    },
+    readout(sim) { const S = sim.strings[0]; return `<span class="dim">period of the motion: 2L = ${(2 * (S.s1 - S.s0)).toFixed(3)}\nthe pins absorb momentum</span>`; },
+  },
+  {
+    name: "Snap-back",
+    desc: "Pinned on the left, free on the right, released at rest. The free end runs in at c, gathering the string's energy into a point as it goes, then swings out the other side.",
+    params: [{ id: "sag", label: "Sag", min: 0, max: 1, step: 0.05, value: 0.5 }],
+    build(P) {
+      const pts = [];
+      for (let i = 0; i <= 600; i++) { const f = i / 600; pts.push([-1.2 + 2.4 * f, -P.sag * Math.sin(Math.PI * f)]); }
+      return { strings: [openString(pts, null, pinEnd(), freeEnd())], view: 2.9 };
+    },
+    readout() { return `<span class="dim">a free end always moves at c;\nthis is why a game wants beads on the ends</span>`; },
+  },
+  {
+    name: "Spinning rod",
+    desc: "An open string with two free ends, spinning. This is the rigid-looking exact solution: a straight rod of length 2R whose ends move at c. Energy piles up towards the ends (see the markers).",
+    params: [{ id: "R", label: "Half-length R", min: 0.5, max: 1.5, step: 0.05, value: 1.2 }],
+    build(P) {
+      const R = P.R, L = Math.PI * R, fn = u => [R * Math.cos(u / R), R * Math.sin(u / R)];
+      const S = { closed: false, a: waveFromFn(fn, 0, L, 600), b: waveFromFn(fn, -L, 0, 600), s0: 0, s1: L, ends: [freeEnd(), freeEnd()] };
+      return { strings: [S], view: 1.9 };
+    },
+    readout(sim) { const S = sim.strings[0]; return `energy      ${fmt(MU * (S.s1 - S.s0))}  <span class="dim">= &pi;&mu;R</span>\n<span class="dim">a rod of this length at rest would have 2&mu;R</span>`; },
+  },
+  {
+    name: "Spinning cusps",
+    desc: "A closed loop that turns rigidly: a hypocycloid whose cusp tips move at exactly c, permanently. Cusps are a normal feature of string motion, not a breakdown.",
+    params: [{ id: "k", label: "Cusps", min: 3, max: 6, step: 1, value: 3 }],
+    build(P) {
+      return { strings: [cuspLoop(P.k, 1.3)], view: 1.9 };
+    },
+    readout() { return ""; },
+  },
+  {
+    name: "Moving loop beside a resting twin",
+    desc: "The upper loop is the lower one boosted. It is squashed along its motion, breathes γ times slower, and its front and back are out of step because they are not simultaneous in its own frame. Its energy is γ times larger.",
+    params: [{ id: "beta", label: "Speed β", min: 0, max: 0.95, step: 0.01, value: 0.8 }],
+    build(P) {
+      const rest = translate(staticLoop(circlePts(1)), 0, -1.25);
+      const mov = translate(boostLoop(staticLoop(circlePts(1)), P.beta, 0), 0, 1.25);
+      mov.wrapW = 7;
+      return { strings: [rest, mov], view: 2.6, beta: P.beta };
+    },
+    readout(sim, w) {
+      const g = 1 / Math.sqrt(1 - w.beta * w.beta), [r, m] = sim.strings;
+      return `&gamma;               ${fmt(g)}\nenergy at rest  ${fmt(MU * r.L)}\nenergy moving   ${fmt(MU * m.L)}  <span class="dim">= &gamma; &times; rest</span>\nmomentum moving ${fmt(MU * m.a.dx)}  <span class="dim">= &gamma;&beta; &times; rest energy</span>`;
+    },
+  },
+  {
+    name: "Spinning dumbbell (click to kick)",
+    desc: "Two beads joined by a string, in a circular orbit: the game primitive. Click anywhere to kick the nearest bead towards the pointer and watch the kink carry the news to the other bead.",
+    params: [
+      { id: "m", label: "Bead mass", min: 0.3, max: 4, step: 0.1, value: 1.5 },
+      { id: "v", label: "Bead speed", min: 0.2, max: 0.85, step: 0.01, value: 0.6 },
+    ],
+    build(P) { const d = dumbbell(P.m, P.v, 0); return { strings: [d.S], view: Math.max(1.4, 1.9 * d.r), r: d.r, v: P.v }; },
+    readout(sim, w) {
+      const S = sim.strings[0], e = S.ends[0], E = beadEnergy(e), p0 = pos(S, S.s0, sim.t, [0, 0]).slice(), p1 = pos(S, S.s1, sim.t, [0, 0]);
+      return `bead separation ${fmt(Math.hypot(p1[0] - p0[0], p1[1] - p0[1]))}  <span class="dim">(orbit: ${(2 * w.r).toFixed(3)})</span>\nbead speed      ${fmt(Math.hypot(e.px, e.py) / E)}  <span class="dim">(orbit: ${w.v.toFixed(3)})</span>${S.dead ? '\n<span class="bad">string shrank to nothing; stopped</span>' : ""}`;
+    },
+  },
+  {
+    name: "News travels at c",
+    desc: "A long, slowly turning dumbbell. At t = 0 the right bead is kicked sideways. The left bead keeps to its old orbit, exactly, until the kink arrives, just inside the violet light front of the kick.",
+    params: [
+      { id: "kick", label: "Kick Δp", min: 0, max: 30, step: 1, value: 14 },
+      { id: "m", label: "Bead mass", min: 8, max: 30, step: 1, value: 20 },
+    ],
+    build(P) {
+      const d = dumbbell(P.m, 0.3, P.kick);
+      return { strings: [d.S], view: 1.5 * d.r, r: d.r, w: d.w, events: [{ x: d.r, y: 0, t: 0, kind: "kick" }] };
+    },
+    readout(sim, w) {
+      const S = sim.strings[0], p = pos(S, S.s0, sim.t, [0, 0]), a = w.w * sim.t;
+      const dev = Math.hypot(p[0] + w.r * Math.cos(a), p[1] + w.r * Math.sin(a));
+      const lit = Math.hypot(p[0] - w.r, p[1]) <= sim.t;
+      return `left bead off its old orbit by ${dev.toFixed(6)}\nlight from the kick has ${lit ? '<span class="good">reached it</span>' : '<span class="warn">not reached it yet</span>'}`;
+    },
+  },
+  {
+    name: "Loop collision",
+    desc: "Two loops fly at each other. Where they touch they exchange partners and become one loop; the kinks from the splice run around it at c. Later contacts split it again. Turn reconnection off to see them pass through.",
+    params: [
+      { id: "beta", label: "Speed β", min: 0.1, max: 0.9, step: 0.01, value: 0.5 },
+      { id: "off", label: "Offset", min: 0, max: 1.6, step: 0.05, value: 0.6 },
+    ],
+    build(P) {
+      const g = 1 / Math.sqrt(1 - P.beta * P.beta), d = 1 / g + 0.25;
+      const A = translate(boostLoop(cuspLoop(4, 1), P.beta, 0), -d, P.off / 2);
+      const B = translate(boostLoop(cuspLoop(4, 1, 0.4), -P.beta, 0), d, -P.off / 2);
+      return { strings: [A, B], view: 2.6, reconnect: true };
+    },
+    readout(sim) { return `loops now       ${sim.strings.length}\nreconnections   ${sim.splices}`; },
+  },
+];
+
+if (typeof module !== "undefined") module.exports = { MU, DT, Wave, Sim, SCENARIOS, pos, vel, polyOf, beadEnergy, wavesFromShape, boostLoop, staticLoop, circlePts, translate };
+
+// ---------------------------------------------------------------------------------------------
+// Page
+// ---------------------------------------------------------------------------------------------
+if (typeof document !== "undefined") (function () {
+  const $ = id => document.getElementById(id);
+  const canvas = $("stage"), ctx = canvas.getContext("2d");
+  let sim, world, scenario = SCENARIOS[0], P = {}, playing = true, acc = 0, last = 0;
+
+  // Speed colour: blue at rest, cyan, amber, white at c.
+  const STOPS = [[0, 60, 105, 220], [0.5, 102, 242, 255], [0.85, 255, 205, 110], [1, 255, 255, 255]];
+  const LUT = [];
+  for (let i = 0; i <= 64; i++) {
+    const v = i / 64; let k = 0; while (k < STOPS.length - 2 && v > STOPS[k + 1][0]) k++;
+    const A = STOPS[k], B = STOPS[k + 1], f = (v - A[0]) / (B[0] - A[0]);
+    LUT.push(`rgb(${Math.round(A[1] + f * (B[1] - A[1]))},${Math.round(A[2] + f * (B[2] - A[2]))},${Math.round(A[3] + f * (B[3] - A[3]))})`);
+  }
+  const speedColor = v => LUT[Math.max(0, Math.min(64, Math.round(v * 64)))];
+
+  function start() {
+    P = {};
+    for (const p of scenario.params) P[p.id] = +$("p-" + p.id).value;
+    world = scenario.build(P);
+    sim = new Sim(world);
+    sim.reconnect = !!world.reconnect && $("do-reconnect").checked;
+    acc = 0;
+  }
+  function selectScenario(i) {
+    scenario = SCENARIOS[i];
+    $("scenario-desc").textContent = scenario.desc;
+    $("params").innerHTML = scenario.params.map(p =>
+      `<div class="param"><label for="p-${p.id}">${p.label}</label><input type="range" id="p-${p.id}" min="${p.min}" max="${p.max}" step="${p.step}" value="${p.value}" /><output id="o-${p.id}">${p.value}</output></div>`).join("");
+    for (const p of scenario.params) $("p-" + p.id).addEventListener("input", e => { $("o-" + p.id).textContent = e.target.value; start(); });
+    start();
+  }
+  $("scenario").innerHTML = SCENARIOS.map((s, i) => `<option value="${i}">${s.name}</option>`).join("");
+  $("scenario").addEventListener("change", e => selectScenario(+e.target.value));
+  $("play").addEventListener("click", () => { playing = !playing; $("play").textContent = playing ? "Pause" : "Play"; });
+  $("step").addEventListener("click", () => { playing = false; $("play").textContent = "Play"; for (let i = 0; i < 5; i++) sim.advance(DT); });
+  $("reset").addEventListener("click", start);
+  $("do-reconnect").addEventListener("change", e => { sim.reconnect = !!world.reconnect && e.target.checked; });
+  const simSpeed = () => Math.pow(2, +$("speed").value);
+  const showSpeed = () => { $("speed-out").textContent = simSpeed().toFixed(2); };
+  $("speed").addEventListener("input", showSpeed); showSpeed();
+
+  let W = 0, H = 0, scale = 1;
+  const sx = x => W / 2 + x * scale, sy = y => H / 2 - y * scale;
+  function resize() {
+    const r = canvas.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    W = r.width; H = r.height; canvas.width = Math.round(W * d); canvas.height = Math.round(H * d);
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+  }
+  window.addEventListener("resize", resize); resize();
+
+  canvas.addEventListener("pointerdown", ev => {
+    const r = canvas.getBoundingClientRect(), x = (ev.clientX - r.left - W / 2) / scale, y = -(ev.clientY - r.top - H / 2) / scale;
+    let best = null, bd = Infinity; const o = [0, 0];
+    for (const S of sim.strings) if (!S.closed) for (let k = 0; k < 2; k++) if (S.ends[k].type === "bead") {
+      pos(S, k ? S.s1 : S.s0, sim.t, o); const d = Math.hypot(o[0] - x, o[1] - y);
+      if (d < bd) { bd = d; best = { e: S.ends[k], x: o[0], y: o[1] }; }
+    }
+    if (!best || bd < 1e-6) return;
+    const dp = 1.2 * best.e.m;
+    sim.kick(best.e, best.x, best.y, dp * (x - best.x) / bd, dp * (y - best.y) / bd);
+  });
+
+  let maxSpeed = 0;
+  function drawString(S) {
+    const q = polyOf(S, sim.t), o = [0, 0];
+    let ox = 0;
+    if (S.wrapW) { ox = -S.wrapW * Math.round((q.x0 + q.x1) / 2 / S.wrapW); }
+    ctx.lineWidth = 3.2; ctx.lineCap = "round";
+    for (let i = 0; i < q.N; i++) {
+      vel(S, q.lo + q.span * (i + 0.5) / q.N, sim.t, o);
+      const v = Math.hypot(o[0], o[1]); if (v > maxSpeed) maxSpeed = v;
+      ctx.strokeStyle = speedColor(v);
+      ctx.beginPath(); ctx.moveTo(sx(q.xs[i] + ox), sy(q.ys[i])); ctx.lineTo(sx(q.xs[i + 1] + ox), sy(q.ys[i + 1])); ctx.stroke();
+    }
+    if ($("show-ticks").checked) {
+      const dS = 0.1; ctx.fillStyle = "#04060b";
+      const k0 = Math.ceil(q.lo / dS), k1 = Math.floor((q.lo + q.span - 1e-9) / dS);
+      for (let k = k0; k <= k1; k++) {
+        pos(S, k * dS, sim.t, o);
+        ctx.beginPath(); ctx.arc(sx(o[0] + ox), sy(o[1]), 1.15, 0, TAU); ctx.fill();
+      }
+    }
+    if (S.closed) return;
+    for (let k = 0; k < 2; k++) {
+      const e = S.ends[k]; pos(S, k ? S.s1 : S.s0, sim.t, o);
+      const X = sx(o[0]), Y = sy(o[1]);
+      if (e.type === "pin") { ctx.fillStyle = "#8fa3c7"; ctx.fillRect(X - 4, Y - 4, 8, 8); }
+      else if (e.type === "free") { ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(X, Y, 4, 0, TAU); ctx.stroke(); }
+      else {
+        if ($("show-trail").checked && e.trail.length > 2) {
+          ctx.strokeStyle = "rgba(255,153,68,.35)"; ctx.lineWidth = 1; ctx.beginPath();
+          for (let i = 0; i < e.trail.length; i += 2) { const tx = sx(e.trail[i]), ty = sy(e.trail[i + 1]); if (i) ctx.lineTo(tx, ty); else ctx.moveTo(tx, ty); }
+          ctx.stroke();
+        }
+        ctx.fillStyle = "#ff9944"; ctx.beginPath(); ctx.arc(X, Y, 4 + 2.5 * Math.cbrt(e.m), 0, TAU); ctx.fill();
+      }
+    }
+  }
+
+  function draw() {
+    scale = Math.min(W, H) / (2 * sim.view);
+    ctx.clearRect(0, 0, W, H);
+    ctx.strokeStyle = "#0f1626"; ctx.lineWidth = 1; ctx.beginPath();
+    for (let g = -Math.ceil(W / 2 / scale); g <= W / 2 / scale; g++) { ctx.moveTo(sx(g), 0); ctx.lineTo(sx(g), H); }
+    for (let g = -Math.ceil(H / 2 / scale); g <= H / 2 / scale; g++) { ctx.moveTo(0, sy(g)); ctx.lineTo(W, sy(g)); }
+    ctx.stroke();
+    if ($("show-light").checked) for (const ev of sim.events) {
+      const r = sim.t - ev.t; if (r < 0 || r > 4 * sim.view) continue;
+      ctx.strokeStyle = `rgba(196,155,255,${Math.max(0.12, 0.7 - 0.12 * r)})`; ctx.lineWidth = 1.2; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.arc(sx(ev.x), sy(ev.y), r * scale, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = "rgba(196,155,255,.8)"; ctx.fillRect(sx(ev.x) - 2, sy(ev.y) - 2, 4, 4);
+    }
+    maxSpeed = 0;
+    for (const S of sim.strings) drawString(S);
+    // speed legend
+    const lx = 12, ly = H - 22;
+    for (let i = 0; i < 100; i++) { ctx.fillStyle = speedColor(i / 99); ctx.fillRect(lx + i, ly, 1.5, 8); }
+    ctx.fillStyle = "#8fa3c7"; ctx.font = "11px ui-monospace, Menlo, Consolas, monospace";
+    ctx.fillText("speed 0", lx, ly - 4); ctx.fillText("c", lx + 96, ly - 4);
+  }
+
+  function panels() {
+    const e = sim.energy(), p = sim.momentum();
+    $("hud").innerHTML = `t = <b>${sim.t.toFixed(2)}</b>   fastest point <b>${Math.min(1, maxSpeed).toFixed(3)}</b> c`;
+    const dE = e.total - sim.E0, dP = Math.hypot(p[0] - sim.P0[0], p[1] - sim.P0[1]);
+    const cls = x => Math.abs(x) < 1e-3 ? "good" : Math.abs(x) < 2e-2 ? "warn" : "bad";
+    let rows = `<tr><td>string energy</td><td>${e.string.toFixed(4)}</td></tr><tr><td>bead energy</td><td>${e.beads.toFixed(4)}</td></tr>`;
+    rows += `<tr class="total"><td>total energy</td><td>${e.total.toFixed(4)}</td></tr>`;
+    rows += `<tr><td>energy drift</td><td class="${cls(dE)}">${dE.toExponential(1)}</td></tr>`;
+    rows += `<tr><td>momentum</td><td>(${p[0].toFixed(3)}, ${p[1].toFixed(3)})</td></tr>`;
+    rows += sim.hasPins ? `<tr><td>momentum drift</td><td class="dim">goes into the pins</td></tr>`
+      : `<tr><td>momentum drift</td><td class="${cls(dP)}">${dP.toExponential(1)}</td></tr>`;
+    $("cons").innerHTML = rows;
+    $("readout").innerHTML = scenario.readout(sim, world);
+  }
+
+  function frame(now) {
+    const dtReal = Math.min(0.05, (now - last) / 1000 || 0); last = now;
+    if (playing) {
+      acc += dtReal * simSpeed();
+      let n = 0;
+      while (acc >= DT && n < 60) { sim.advance(DT); acc -= DT; n++; }
+      if (n === 60) acc = 0;
+    }
+    if (canvas.getBoundingClientRect().width !== W) resize();
+    draw(); panels();
+    requestAnimationFrame(frame);
+  }
+  selectScenario(0);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
