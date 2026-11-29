@@ -52,6 +52,21 @@
   .eq .c-grn { color: var(--green); }
   .eq .c-vio { color: var(--violet); }
   .eq .c-red { color: var(--red); }
+  .sym {
+    border-bottom: 1px dotted rgba(143, 163, 199, .55);
+    cursor: help;
+    transition: background .12s;
+    border-radius: 2px;
+  }
+  .sym:hover { background: rgba(102, 242, 255, .14); }
+  #sym-tip {
+    position: fixed; z-index: 99; pointer-events: none; display: none;
+    max-width: 310px; padding: 7px 10px; border-radius: 5px;
+    background: rgba(12, 18, 34, .97); border: 1px solid #3a5286;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .55);
+    color: var(--text); font: 12px/1.4 system-ui, -apple-system, sans-serif;
+  }
+  #sym-tip b { color: var(--cyan); font-family: ui-monospace, monospace; }
 
   .controls {
     display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center;
@@ -124,10 +139,13 @@
       <li><b>A spinning internal phase</b> <code>e<sup>i&omega;t</sup></code>, which carries a conserved <b>charge <code>Q</code></b> (guaranteed by phase-rotation symmetry—called <i>U</i>(1) in physics, short for "1&times;1 unitary rotations" <code>e<sup>i&phi;</sup></code> and unrelated to the potential <code>U</code>). Remove the spin and even a nonlinear lump collapses and radiates away!</li>
     </ul>
     <div class="eq">
-      &part;<sub>t</sub>&sup2;&psi; &minus; &part;<sub>x</sub>&sup2;&psi; + <span class="c-acc">U'(|&psi;|&sup2;)</span> &psi; = 0
+      (1/<span class="sym" data-tip="<b>c</b> — wave speed (the speed of light, set to c = 1 here so 1/c² drops out; in Relativistic Pool 2D this is the pool wave speed cₘ = 0.72c).">c&sup2;</span>)&part;<sub>t</sub>&sup2;<span class="sym" data-tip="<b>ψ(x, t)</b> — complex field value at (x, t): a 2D arrow with amplitude |ψ| and internal phase angle θ.">ψ</span> &minus; &part;<sub>x</sub>&sup2;ψ + <span class="c-acc sym" data-tip="<b>U'(|ψ|²)</b> — derivative of the potential energy with respect to |ψ|²; sets the restoring force pulling ψ toward 0.">U'(|ψ|&sup2;)</span> ψ = 0
       &nbsp;&nbsp;&nbsp;&nbsp;with&nbsp;&nbsp;
-      <span class="c-acc">U(|&psi;|&sup2;)</span> = m&sup2;|&psi;|&sup2; &minus; &frac12;&alpha;|&psi;|<sup>4</sup> + &frac13;&beta;|&psi;|<sup>6</sup>
-      &nbsp;&nbsp;<span class="dim">(here m=1, &alpha;=2, &beta;=1, c=1)</span>
+      <span class="c-acc sym" data-tip="<b>U(|ψ|²)</b> — potential energy density stored in the field. Depends only on |ψ|², never on the phase angle.">U(|ψ|&sup2;)</span> =
+      <span class="sym" data-tip="<b>m</b> — mass parameter (m = 1): restoring stiffness for tiny ripples, and the minimum energy per unit charge of free waves (sets the mass gap).">m&sup2;</span>|ψ|&sup2;
+      &minus; &frac12;<span class="sym" data-tip="<b>α</b> — attractive self-interaction (α = 2): lowers energy at medium amplitude, creating the 'surface tension' that binds a Q-ball together.">&alpha;</span>|ψ|<sup>4</sup>
+      + &frac13;<span class="sym" data-tip="<b>β</b> — stabilizing repulsion (β = 1): stiffens the potential back up at high amplitude so the Q-ball cannot collapse to a point.">&beta;</span>|ψ|<sup>6</sup>
+      &nbsp;&nbsp;<span class="dim">(here <span class="sym" data-tip="<b>m = 1</b> — free-wave mass gap (energy per charge of tiny ripples).">m=1</span>, <span class="sym" data-tip="<b>α = 2</b> — medium-amplitude attraction strength.">α=2</span>, <span class="sym" data-tip="<b>β = 1</b> — high-amplitude stabilizing wall.">β=1</span>, <span class="sym" data-tip="<b>c = 1</b> — wave speed (natural units, so 1/c² = 1).">c=1</span> · hover symbols)</span>
     </div>
 
     <div class="controls" id="c1">
@@ -169,10 +187,10 @@
       What remains is a <b>three-way balance of forces</b> on the envelope <code>f(x)</code> at every point <code>x</code>:
     </p>
     <div class="eq">
-      <span class="c-vio">&part;<sub>t</sub>&sup2;f<sub>env</sub></span> =
-      <span class="c-cyan">f''(x)</span>
-      + <span class="c-grn">&omega;&sup2; f(x)</span>
-      &minus; <span class="c-acc">(m&sup2; &minus; &alpha;f&sup2; + &beta;f<sup>4</sup>) f(x)</span>
+      <span class="c-vio sym" data-tip="<b>∂ₜ²f_env</b> — vertical acceleration of the amplitude envelope; zero everywhere means the shape stays frozen forever.">&part;<sub>t</sub>&sup2;f<sub>env</sub></span> =
+      <span class="c-cyan sym" data-tip="<b>f''(x)</b> — spatial curvature (second derivative): pulls sharp peaks downward and lifts concave wings upward (dispersion).">f''(x)</span>
+      + <span class="c-grn"><span class="sym" data-tip="<b>ω</b> — internal phase spin rate (rad/s). Faster spin pushes amplitude outward like centrifugal force; must sit in (0.50, 1.00).">&omega;&sup2;</span> f(x)</span>
+      &minus; <span class="c-acc">(<span class="sym" data-tip="<b>m = 1</b> — linear restoring stiffness in the wings.">m&sup2;</span> &minus; <span class="sym" data-tip="<b>α = 2</b> — attractive dip in the core that weakens the inward pull.">&alpha;</span>f&sup2; + <span class="sym" data-tip="<b>β = 1</b> — hard repulsive wall at high amplitude.">&beta;</span>f<sup>4</sup>) f(x)</span>
       &nbsp;=&nbsp; <b>0</b>
     </div>
     <p>
@@ -226,8 +244,8 @@
       (with extra viscous friction <code>(d&minus;1)/r</code> in 2D/3D!).
     </p>
     <div class="eq">
-      V<sub>mech</sub>(f) = &frac12;(<span class="c-grn">&omega;&sup2;</span> &minus; m&sup2;) f&sup2; + &frac14;&alpha; f<sup>4</sup> &minus; (1/6)&beta; f<sup>6</sup>
-      &nbsp;&nbsp;&nbsp;&nbsp;<span class="dim">Q-balls exist iff &omega;<sub>min</sub> = 0.50 &lt; &omega; &lt; m = 1.00</span>
+      <span class="sym" data-tip="<b>V_mech(f)</b> — effective upside-down hill for Coleman's rolling-marble analogy: V_mech = ½ω²f² − ½U(f²).">V<sub>mech</sub>(f)</span> = &frac12;(<span class="c-grn sym" data-tip="<b>ω</b> — internal spin frequency. Lowering ω toward ω_min = 0.50 makes the right hill match f = 0, producing giant flat-topped balls.">&omega;&sup2;</span> &minus; <span class="sym" data-tip="<b>m = 1</b> — free-wave mass gap; above ω = m, f = 0 stops being a hilltop.">m&sup2;</span>) f&sup2; + &frac14;<span class="sym" data-tip="<b>α = 2</b> — creates the upward right-hand hill that lets the marble roll down toward f = 0.">&alpha;</span> f<sup>4</sup> &minus; (1/6)<span class="sym" data-tip="<b>β = 1</b> — curves the right hill back down at large f.">&beta;</span> f<sup>6</sup>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="dim">Q-balls exist iff <span class="sym" data-tip="<b>ω_min = √(m² − 3α²/16β) = 0.50</b> — minimum energy per unit charge inside the Q-ball.">&omega;<sub>min</sub> = 0.50</span> &lt; &omega; &lt; m = 1.00</span>
     </div>
     <p>
       To make a localized lump that fades smoothly to <code>f &rarr; 0</code> far away, release the marble from rest at peak height <code>f<sub>0</sub></code>
@@ -282,7 +300,7 @@
       so storing charge inside a lump costs strictly <b>less than <code>m</code> per unit of <code>Q</code></b>:
     </p>
     <div class="eq">
-      E<sub>Q-ball</sub>(Q) &lt; <span class="c-red">m &middot; Q</span>
+      <span class="sym" data-tip="<b>E_Q-ball(Q)</b> — total rest energy of a bound Q-ball holding charge Q.">E<sub>Q-ball</sub>(<span class="sym" data-tip="<b>Q</b> — conserved phase-rotation (U(1)) charge: Q = 2∫ Im(ψ* ∂ₜψ) dx.">Q</span>)</span> &lt; <span class="c-red"><span class="sym" data-tip="<b>m · Q</b> — minimum energy required to carry charge Q as free small-amplitude ripples.">m &middot; Q</span></span>
       &nbsp;&nbsp;(can't evaporate into free ripples!)
       &nbsp;&nbsp;&nbsp;&nbsp;&amp;&nbsp;&nbsp;&nbsp;&nbsp;
       E(2Q) &lt; <span class="c-acc">2 E(Q)</span>
@@ -318,7 +336,7 @@
       to velocity <code>v</code> contracts its width by <code>&gamma;</code> <b>and</b> tilts its internal clock across space:
     </p>
     <div class="eq">
-      &psi;(x, t) = f(&gamma;(x &minus; vt)) &middot; exp(i [&theta;<sub>0</sub> + &omega;&gamma;(t &minus; <span class="c-acc">vx/c<sub>m</sub>&sup2;</span>)])
+      &psi;(x, t) = f(<span class="sym" data-tip="<b>γ = 1 / √(1 − v²/cₘ²)</b> — Lorentz contraction &amp; time-dilation factor relative to the pool wave speed cₘ.">&gamma;</span>(x &minus; <span class="sym" data-tip="<b>v</b> — velocity of the moving Q-ball (must be less than the wave speed cₘ).">v</span>t)) &middot; exp(i [<span class="sym" data-tip="<b>θ₀</b> — starting phase offset at (x=0, t=0).">&theta;<sub>0</sub></span> + &omega;&gamma;(t &minus; <span class="c-acc sym" data-tip="<b>v x / cₘ²</b> — relativity-of-simultaneity phase tilt: makes the internal phase clock vary across space, creating moving phase stripes!">vx/<span class="sym" data-tip="<b>cₘ</b> — wave speed of the medium (1 in this 1D explainer; 0.72c in Relativistic Pool 2D).">c<sub>m</sub></span>&sup2;</span>)])
     </div>
     <p>
       When two Q-balls collide, their complex fields simply <b>add</b> in the overlap region:
@@ -355,6 +373,7 @@
   </section>
 
 </article>
+<div id="sym-tip"></div>
 
 <script>
 "use strict";
@@ -1143,6 +1162,41 @@ const Col5 = (() => {
 
   reset();
   return { tick() { if (running) { step(); step(); step(); } draw(); } };
+})();
+
+// =============================================================================================
+// Hover tooltips for equation symbols (.sym[data-tip])
+// =============================================================================================
+(() => {
+  const tip = document.getElementById("sym-tip");
+  if (!tip) return;
+  let active = null;
+  function place(e) {
+    const pad = 12;
+    const tw = tip.offsetWidth || 260, th = tip.offsetHeight || 48;
+    let x = e.clientX + 14, y = e.clientY - th - 12;
+    if (x + tw + pad > window.innerWidth) x = Math.max(pad, window.innerWidth - tw - pad);
+    if (y < pad) y = e.clientY + 18;
+    tip.style.left = x + "px";
+    tip.style.top = y + "px";
+  }
+  document.addEventListener("pointerover", (e) => {
+    const el = e.target.closest ? e.target.closest(".sym[data-tip]") : null;
+    if (!el) return;
+    active = el;
+    tip.innerHTML = el.dataset.tip;
+    tip.style.display = "block";
+    place(e);
+  });
+  document.addEventListener("pointermove", (e) => { if (active) place(e); });
+  document.addEventListener("pointerout", (e) => {
+    if (!active) return;
+    const rel = e.relatedTarget;
+    if (!rel || !rel.closest || rel.closest(".sym[data-tip]") !== active) {
+      active = null;
+      tip.style.display = "none";
+    }
+  });
 })();
 
 // =============================================================================================
