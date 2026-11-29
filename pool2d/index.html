@@ -65,7 +65,8 @@
 <header>
   <h1>RELATIVISTIC POOL</h1>
   <span class="sub">2+1D hex-grid Q-balls · vacuum c = 1 · pool wave speed c<sub>m</sub> = 0.72c &lt; &radic;(2/3)c · h = c&Delta;t</span>
-  <a href="../web/">SpecRel 4D &rarr;</a>
+  <a href="./explainer.html" style="margin-left:auto">How Q-balls work &rarr;</a>
+  <a href="../web/" style="margin-left:14px">SpecRel 4D &rarr;</a>
 </header>
 <main>
   <div class="view">
@@ -116,9 +117,10 @@
       <label class="check"><input type="checkbox" id="show-cones" checked /> Show vacuum light cone (c) &amp; pool cone (c<sub>m</sub>) / Mach wake</label>
     </section>
     <section>
-      <h2>Conservation</h2>
+      <h2>Conservation &amp; Disorder</h2>
       <table class="num" id="cons"></table>
       <canvas class="chart" id="chart-e"></canvas>
+      <canvas class="chart" id="chart-s"></canvas>
     </section>
     <section>
       <h2>Scenario readout</h2>
@@ -131,6 +133,7 @@
         <p><b>Hexagonal lattice with zero-slack causality:</b> Every cell has 6 neighbours at exact distance <i>h</i> = <i>c&Delta;t</i> (= 0.30). Because no stencil link exceeds <i>c&Delta;t</i>, a perturbation at event <i>E</i><sub>0</sub> has literally <b>zero</b> floating-point effect outside the vacuum light cone <i>r</i> = <i>c</i>(<i>t</i> &minus; <i>t</i><sub>0</sub>). On a hex grid, leapfrog is CFL-stable up to <i>c<sub>m</sub></i> &le; &radic;(2/3)<i>c</i> &approx; 0.816<i>c</i> (we use 0.72<i>c</i>) and has <i>O</i>(<i>h</i><sup>4</sup>) rotational isotropy.</p>
         <p><b>Q-ball solitons:</b> The pool holds a complex scalar field &psi; obeying &part;<sub><i>t</i></sub><sup>2</sup>&psi; = <i>c<sub>m</sub></i><sup>2</sup>[&nabla;<sup>2</sup>&psi; &minus; (<i>m</i><sup>2</sup> &minus; &alpha;|&psi;|<sup>2</sup> + &beta;|&psi;|<sup>4</sup>)&psi;] with <i>m</i> = 1, &alpha; = 2, &beta; = 1. Exact radial profiles <i>f</i>(<i>r</i>)<i>e</i><sup><i>i&omega;t</i></sup> (&omega; = 0.70<i>c<sub>m</sub></i>) are solved by RK4 shooting and medium-Lorentz-boosted to velocity <b>v</b> (|<b>v</b>| &lt; <i>c<sub>m</sub></i>). Symplectic leapfrog conserves <i>U</i>(1) charge <i>Q</i> to ~10<sup>&minus;15</sup> and keeps total energy <i>E</i> bounded with zero secular drift (no entropy horrors).</p>
         <p><b>Phase collisions &amp; Cherenkov wakes:</b> Opposite-phase Q-balls (&Delta;&theta; &approx; &pi;) repel and bounce elastically; in-phase Q-balls (&Delta;&theta; &approx; 0) attract and merge stickily. Because internal phase ticks in proper time, launch speed dilates phase and can flip a merger into a bounce. Meanwhile, a vacuum ship flying at <i>c<sub>m</sub></i> &lt; <i>v</i> &lt; <i>c</i> stays strictly subluminal yet drags a real Cherenkov bow wave at sin&theta; = <i>c<sub>m</sub></i>/<i>v</i>.</p>
+        <p><b>Disorder / coarse-grained entropy:</b> Exact Hamiltonian evolution is time-reversible, so fine-grained entropy is constant. We track two complementary coarse-grained measures in one pass: (1) <b>Ripples %</b> splits energy into coherent Q-ball cores (|&psi;| &ge; 0.22) vs. low-amplitude radiation waves (analogous to heat); (2) <b>Spatial entropy</b> <i>S</i> = &minus;&sum; <i>p<sub>i</sub></i> ln <i>p<sub>i</sub></i> (with <i>p<sub>i</sub></i> = <i>H<sub>i</sub></i>/<i>E</i>) measures how spread out the energy is across the pool (effective area <i>e<sup>S</sup></i>/<i>N</i>). Watch a merger vs. a bounce: during a merger <i>S</i> briefly dips as two balls fuse while Ripples % climbs as radiation escapes.</p>
       </details>
     </section>
   </aside>
@@ -393,15 +396,20 @@ function stepGrid(g, absorbing, ship) {
   g.r2 = r0; g.i2 = i0;
 }
 
-/** Measure exact discrete U(1) charge Q, symplectic energy E (split), momentum P, angular momentum Lz. */
+/** Measure exact discrete U(1) charge Q, symplectic energy E (split), momentum P, angular momentum Lz,
+ *  and two coarse-grained disorder metrics: lump/ripple energy split and spatial energy entropy S. */
 function measureGrid(g) {
   const { r0, i0, r1, i1 } = g;
   const invDt = 1 / DT;
   const invDt2 = invDt * invDt;
   const cm2 = CM * CM;
   const gradC = cm2 / (3 * H * H);
+  const gradPosC = cm2 / (6 * H * H);
   const inv3H = 1 / (3 * H);
+  const LUMP_A2 = 0.22 * 0.22;
+  const nInterior = (NX - 2) * (NY - 2);
   let eKin = 0, eGrad = 0, ePot = 0, Q = 0, Px = 0, Py = 0, Lz = 0;
+  let hTot = 0, hLogH = 0, eLump = 0, eRipple = 0;
 
   for (let j = 1; j < NY - 1; j++) {
     const row = j * NX;
@@ -413,25 +421,48 @@ function measureGrid(g) {
       const idx = row + i;
       const r1c = r1[idx], i1c = i1[idx], r0c = r0[idx], i0c = i0[idx];
       const dr = r1c - r0c, di = i1c - i0c;
-      eKin += (dr * dr + di * di) * invDt2;
+      const kinCell = (dr * dr + di * di) * invDt2;
+      eKin += kinCell;
 
       const n0 = idx - 1, n1 = idx + 1;
       const n2 = up + i + shift, n3 = n2 + 1;
       const n4 = dn + i + shift, n5 = n4 + 1;
+
+      const d1r0 = r1c - r1[n0], d0r0 = r0c - r0[n0], d1i0 = i1c - i1[n0], d0i0 = i0c - i0[n0];
+      const d1r1 = r1c - r1[n1], d0r1 = r0c - r0[n1], d1i1 = i1c - i1[n1], d0i1 = i0c - i0[n1];
+      const d1r2 = r1c - r1[n2], d0r2 = r0c - r0[n2], d1i2 = i1c - i1[n2], d0i2 = i0c - i0[n2];
+      const d1r3 = r1c - r1[n3], d0r3 = r0c - r0[n3], d1i3 = i1c - i1[n3], d0i3 = i0c - i0[n3];
+      const d1r4 = r1c - r1[n4], d0r4 = r0c - r0[n4], d1i4 = i1c - i1[n4], d0i4 = i0c - i0[n4];
+      const d1r5 = r1c - r1[n5], d0r5 = r0c - r0[n5], d1i5 = i1c - i1[n5], d0i5 = i0c - i0[n5];
+
       const gsum =
-        (r1c - r1[n0]) * (r0c - r0[n0]) + (i1c - i1[n0]) * (i0c - i0[n0]) +
-        (r1c - r1[n1]) * (r0c - r0[n1]) + (i1c - i1[n1]) * (i0c - i0[n1]) +
-        (r1c - r1[n2]) * (r0c - r0[n2]) + (i1c - i1[n2]) * (i0c - i0[n2]) +
-        (r1c - r1[n3]) * (r0c - r0[n3]) + (i1c - i1[n3]) * (i0c - i0[n3]) +
-        (r1c - r1[n4]) * (r0c - r0[n4]) + (i1c - i1[n4]) * (i0c - i0[n4]) +
-        (r1c - r1[n5]) * (r0c - r0[n5]) + (i1c - i1[n5]) * (i0c - i0[n5]);
+        d1r0 * d0r0 + d1i0 * d0i0 + d1r1 * d0r1 + d1i1 * d0i1 +
+        d1r2 * d0r2 + d1i2 * d0i2 + d1r3 * d0r3 + d1i3 * d0i3 +
+        d1r4 * d0r4 + d1i4 * d0i4 + d1r5 * d0r5 + d1i5 * d0i5;
       eGrad += gradC * gsum;
+
+      // Strictly non-negative cell gradient energy (average of slices n and n+1) for entropy/split
+      const gPos =
+        d1r0 * d1r0 + d0r0 * d0r0 + d1i0 * d1i0 + d0i0 * d0i0 +
+        d1r1 * d1r1 + d0r1 * d0r1 + d1i1 * d1i1 + d0i1 * d0i1 +
+        d1r2 * d1r2 + d0r2 * d0r2 + d1i2 * d1i2 + d0i2 * d0i2 +
+        d1r3 * d1r3 + d0r3 * d0r3 + d1i3 * d1i3 + d0i3 * d0i3 +
+        d1r4 * d1r4 + d0r4 * d0r4 + d1i4 * d1i4 + d0i4 * d0i4 +
+        d1r5 * d1r5 + d0r5 * d0r5 + d1i5 * d1i5 + d0i5 * d0i5;
 
       const a2_0 = r0c * r0c + i0c * i0c;
       const a2_1 = r1c * r1c + i1c * i1c;
       const U0 = M2 * a2_0 - 0.5 * ALPHA * a2_0 * a2_0 + (BETA / 3) * a2_0 * a2_0 * a2_0;
       const U1 = M2 * a2_1 - 0.5 * ALPHA * a2_1 * a2_1 + (BETA / 3) * a2_1 * a2_1 * a2_1;
-      ePot += cm2 * 0.5 * (U0 + U1);
+      const potCell = cm2 * 0.5 * (U0 + U1);
+      ePot += potCell;
+
+      const hCell = kinCell + gradPosC * gPos + potCell;
+      if (hCell > 1e-30) {
+        hTot += hCell;
+        hLogH += hCell * Math.log(hCell);
+        if (a2_1 >= LUMP_A2) eLump += hCell; else eRipple += hCell;
+      }
 
       Q += 2 * (r0c * i1c - i0c * r1c) * invDt;
 
@@ -453,9 +484,15 @@ function measureGrid(g) {
     }
   }
   const E = (eKin + eGrad + ePot) * A_CELL;
+  const S = hTot > 1e-30 ? Math.max(0, Math.log(hTot) - hLogH / hTot) : 0;
+  const sNorm = S / Math.log(nInterior);
+  const areaFrac = hTot > 1e-30 ? Math.exp(S) / nInterior : 0;
+  const rippleFrac = hTot > 1e-30 ? eRipple / hTot : 0;
   return {
     E, eKin: eKin * A_CELL, eGrad: eGrad * A_CELL, ePot: ePot * A_CELL,
     Q: Q * A_CELL, Px: Px * A_CELL, Py: Py * A_CELL, Lz: Lz * A_CELL,
+    S, sNorm, areaFrac, rippleFrac,
+    eLump: eLump * A_CELL, eRipple: eRipple * A_CELL,
   };
 }
 
@@ -615,6 +652,7 @@ const launchSel = document.getElementById("launch-phase");
 const absorbChk = document.getElementById("absorbing");
 const conesChk = document.getElementById("show-cones");
 const chartE = document.getElementById("chart-e");
+const chartS = document.getElementById("chart-s");
 
 // Offscreen image buffer at native grid resolution (NX x NY)
 const offCanv = document.createElement("canvas");
@@ -685,6 +723,11 @@ function triggerPokeAt(i, j) {
   };
 }
 
+function pushHistory(m) {
+  historyE.push({ t: simTime, E: m.E, Q: m.Q, rippleFrac: m.rippleFrac, areaFrac: m.areaFrac, S: m.S });
+  if (historyE.length > 300) historyE.shift();
+}
+
 function resetScenario() {
   clearGrid(grid);
   shadow = null;
@@ -696,7 +739,7 @@ function resetScenario() {
   ship = res.ship;
   mInitial = measureGrid(grid);
   mLatest = mInitial;
-  historyE.push({ t: 0, E: mInitial.E, Q: mInitial.Q });
+  pushHistory(mInitial);
   if (res.autoPoke) {
     triggerPokeAt(NX >> 1, NY >> 1);
   }
@@ -991,6 +1034,14 @@ function drawChart() {
   const g = c.getContext("2d");
   g.fillStyle = "#080c17";
   g.fillRect(0, 0, w, h);
+
+  const cs = chartS;
+  const ws = cs.clientWidth * dpr, hs = cs.clientHeight * dpr;
+  if (cs.width !== ws || cs.height !== hs) { cs.width = ws; cs.height = hs; }
+  const gs = cs.getContext("2d");
+  gs.fillStyle = "#080c17";
+  gs.fillRect(0, 0, ws, hs);
+
   if (historyE.length < 2) return;
 
   const E0 = Math.max(1e-9, historyE[0].E);
@@ -1025,6 +1076,45 @@ function drawChart() {
   g.fillStyle = "#8fa3c7";
   g.font = `${10 * dpr}px ui-monospace, monospace`;
   g.fillText(`ΔE/E₀  (scale ±${(span * 100).toFixed(2)}%)`, 6 * dpr, 13 * dpr);
+
+  // Second chart: Ripples % (violet) & Effective energy area e^S/N % (green), auto-scaled 0..yMax
+  let peak = 0.20;
+  for (const pt of historyE) {
+    if (pt.rippleFrac > peak) peak = pt.rippleFrac;
+    if (pt.areaFrac > peak) peak = pt.areaFrac;
+  }
+  const yMax = Math.min(1.0, peak * 1.18);
+
+  gs.strokeStyle = "#1b253d";
+  gs.lineWidth = 1;
+  for (const frac of [0.25, 0.5, 0.75]) {
+    const yy = hs * (1 - frac);
+    gs.beginPath(); gs.moveTo(0, yy); gs.lineTo(ws, yy); gs.stroke();
+  }
+
+  const drawSeries = (key, color) => {
+    gs.strokeStyle = color;
+    gs.lineWidth = 1.6 * dpr;
+    gs.beginPath();
+    for (let k = 0; k < historyE.length; k++) {
+      const x = (k / (historyE.length - 1)) * ws;
+      const v = Math.max(0, Math.min(1, historyE[k][key] / yMax));
+      const y = hs - (0.06 + 0.76 * v) * hs;
+      if (k === 0) gs.moveTo(x, y); else gs.lineTo(x, y);
+    }
+    gs.stroke();
+  };
+  drawSeries("rippleFrac", "#c49bff");
+  drawSeries("areaFrac", "#a8ff80");
+
+  const last = historyE[historyE.length - 1];
+  gs.font = `${10 * dpr}px ui-monospace, monospace`;
+  gs.fillStyle = "#c49bff";
+  gs.fillText(`Ripples ${(last.rippleFrac * 100).toFixed(1)}%`, 6 * dpr, 13 * dpr);
+  gs.fillStyle = "#a8ff80";
+  gs.fillText(`Area ${(last.areaFrac * 100).toFixed(1)}%`, 112 * dpr, 13 * dpr);
+  gs.fillStyle = "#8fa3c7";
+  gs.fillText(`(top ${(yMax * 100).toFixed(0)}%)`, 196 * dpr, 13 * dpr);
 }
 
 function fmtRel(val, ref) {
@@ -1054,6 +1144,8 @@ function updateHUD() {
     <tr class="sep"><td>U(1) Charge Q</td><td>${m.Q.toFixed(4)}  <span class="${qClass}">(Δ ${dQ})</span></td></tr>
     <tr><td>Momentum (P<sub>x</sub>, P<sub>y</sub>)</td><td>(${m.Px.toFixed(3)}, ${m.Py.toFixed(3)})</td></tr>
     <tr><td>Angular Mom. L<sub>z</sub></td><td>${m.Lz.toFixed(3)}  <span class="dim">(Δ ${dLz})</span></td></tr>
+    <tr class="sep"><td><span class="sw" style="background:#c49bff"></span>Lumps / Ripples</td><td>${((1 - m.rippleFrac) * 100).toFixed(1)}% / ${(m.rippleFrac * 100).toFixed(1)}%</td></tr>
+    <tr><td><span class="sw" style="background:#a8ff80"></span>Spatial Entropy S</td><td>${m.S.toFixed(2)}  <span class="dim">(${(m.areaFrac * 100).toFixed(1)}% area)</span></td></tr>
   `;
 
   let rTxt = "";
@@ -1100,8 +1192,7 @@ stepBtn.addEventListener("click", () => {
   playBtn.textContent = "Play";
   advanceOneStep();
   mLatest = measureGrid(grid);
-  historyE.push({ t: simTime, E: mLatest.E, Q: mLatest.Q });
-  if (historyE.length > 300) historyE.shift();
+  pushHistory(mLatest);
   updateHUD();
   renderField();
 });
@@ -1142,7 +1233,8 @@ canvas.addEventListener("pointerup", () => {
   shadow = null; poke = null; // reset shadow if field was manually edited
   mInitial = measureGrid(grid);
   mLatest = mInitial;
-  historyE = [{ t: simTime, E: mInitial.E, Q: mInitial.Q }];
+  historyE = [];
+  pushHistory(mInitial);
   drag = null;
   updateHUD();
 });
@@ -1168,8 +1260,7 @@ function loop() {
     if (measureCounter >= 4) {
       measureCounter = 0;
       mLatest = measureGrid(grid);
-      historyE.push({ t: simTime, E: mLatest.E, Q: mLatest.Q });
-      if (historyE.length > 300) historyE.shift();
+      pushHistory(mLatest);
       updateHUD();
     }
   }

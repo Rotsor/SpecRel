@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>How Wave Equations Make Stable Q-Balls — Interactive Explainer</title>
+<style>
+  :root {
+    --bg: #070a12; --panel: #101626; --panel2: #0c1120; --border: #23304d; --text: #e4ecff;
+    --muted: #8fa3c7; --accent: #ff9944; --cyan: #66f2ff; --green: #a8ff80; --violet: #c49bff;
+    --red: #ff6b6b; --yellow: #ffd966;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.55 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  code, pre, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; }
+  header {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px;
+    padding: 14px 20px; border-bottom: 1px solid var(--border); background: var(--panel2);
+    position: sticky; top: 0; z-index: 10;
+  }
+  header h1 { margin: 0; font-size: 16px; color: var(--accent); letter-spacing: .5px; font-family: ui-monospace, monospace; }
+  header .sub { color: var(--muted); font-size: 12px; font-family: ui-monospace, monospace; }
+  header .nav { margin-left: auto; display: flex; gap: 14px; font-size: 12px; font-family: ui-monospace, monospace; }
+  header a { color: var(--cyan); text-decoration: none; }
+  header a:hover { text-decoration: underline; }
+
+  article { max-width: 1040px; margin: 0 auto; padding: 20px 18px 64px; display: flex; flex-direction: column; gap: 24px; }
+  section.card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    padding: 18px 20px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .step-tag {
+    display: inline-block; font: 11px/1 ui-monospace, monospace; letter-spacing: .8px; text-transform: uppercase;
+    color: var(--cyan); background: rgba(102, 242, 255, .09); border: 1px solid rgba(102, 242, 255, .28);
+    border-radius: 999px; padding: 4px 10px; align-self: flex-start;
+  }
+  h2 { margin: 0; font-size: 20px; color: var(--text); }
+  p { margin: 0; color: #c8d6f0; max-width: 78ch; }
+  p b, li b { color: var(--text); }
+  ul { margin: 0; padding-left: 20px; color: #c8d6f0; max-width: 78ch; }
+  li { margin: 4px 0; }
+
+  .eq {
+    background: var(--panel2); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+    border-radius: 5px; padding: 10px 14px; overflow-x: auto;
+    font: 14px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text);
+  }
+  .eq .dim { color: var(--muted); font-size: 12px; }
+  .eq .c-cyan { color: var(--cyan); }
+  .eq .c-acc { color: var(--accent); }
+  .eq .c-grn { color: var(--green); }
+  .eq .c-vio { color: var(--violet); }
+  .eq .c-red { color: var(--red); }
+
+  .controls {
+    display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center;
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 6px; padding: 9px 12px;
+    font: 12px/1.3 ui-monospace, monospace;
+  }
+  button, select {
+    background: #141d33; color: var(--text); border: 1px solid var(--border); border-radius: 4px;
+    font: 12px/1.2 ui-monospace, monospace; padding: 6px 10px; cursor: pointer;
+  }
+  button:hover, select:hover { border-color: #4a66a3; }
+  button.on { border-color: var(--cyan); background: #192d52; color: var(--cyan); }
+  .slider-grp { display: flex; align-items: center; gap: 7px; color: var(--muted); }
+  .slider-grp input[type=range] { width: 135px; accent-color: var(--cyan); }
+  .slider-grp output { color: var(--text); min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
+
+  .canvas-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 780px) { .canvas-row { grid-template-columns: 1fr; } }
+  .plot-wrap {
+    position: relative; background: #04060b; border: 1px solid var(--border); border-radius: 6px; overflow: hidden;
+  }
+  .plot-wrap canvas { width: 100%; height: 240px; display: block; }
+  .plot-wrap.tall canvas { height: 270px; }
+  .plot-wrap.short canvas { height: 205px; }
+  .plot-label {
+    position: absolute; left: 9px; top: 7px; pointer-events: none;
+    font: 11px/1.35 ui-monospace, monospace; color: var(--muted); text-shadow: 0 1px 3px #000;
+  }
+  .plot-label b { color: var(--text); }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 6px 14px; font: 11px/1.3 ui-monospace, monospace; color: var(--muted);
+  }
+  .sw { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: 3px; }
+  .callout {
+    background: rgba(102, 242, 255, .05); border: 1px solid rgba(102, 242, 255, .24);
+    border-radius: 6px; padding: 10px 13px; font-size: 13px; color: #d5e6ff;
+  }
+  .callout b { color: var(--cyan); }
+  .status-line { font: 12px/1.4 ui-monospace, monospace; color: var(--muted); }
+  .status-line b { color: var(--text); }
+  .good { color: var(--green); } .warn { color: var(--accent); } .bad { color: var(--red); }
+</style>
+</head>
+<body>
+<header>
+  <h1>HOW WAVE EQUATIONS MAKE STABLE Q-BALLS</h1>
+  <span class="sub">Interactive 1D &amp; 2D field explainer · exact PDEs, no cartoons</span>
+  <div class="nav">
+    <a href="./index.html">&larr; Relativistic Pool 2D</a>
+    <a href="../web/">SpecRel 4D &rarr;</a>
+  </div>
+</header>
+
+<article>
+
+  <!-- ======================================================================================== -->
+  <!-- INTRO & LIVE DEMO 1: WHY ORDINARY WAVES FALL APART -->
+  <!-- ======================================================================================== -->
+  <section class="card">
+    <span class="step-tag">Step 1 · The Puzzle</span>
+    <h2>Ordinary waves fall apart—so how can a wave stay a ball?</h2>
+    <p>
+      Drop a lump into an ordinary wave equation and it immediately splits in two or smears out into ripples.
+      A <b>Q-ball</b> is a localized lump of a <b>complex</b> wave field <code>&psi;(x, t) = A(x,t) e<sup>i&theta;(x,t)</sup></code>
+      that holds its shape forever without any hard wall or rigid shell. It requires <b>both</b> ingredients below:
+    </p>
+    <ul>
+      <li><b>A nonlinear "sticky" potential</b> <code>U(|&psi;|&sup2;)</code> that lowers the field's energy at medium amplitude (acting like surface tension) and stiffens again at high amplitude (preventing collapse).</li>
+      <li><b>A spinning internal phase</b> <code>e<sup>i&omega;t</sup></code> (a complex field carrying conserved <i>U</i>(1) charge <code>Q</code>). Remove the spin and even a nonlinear lump collapses and radiates away!</li>
+    </ul>
+    <div class="eq">
+      &part;<sub>t</sub>&sup2;&psi; &minus; &part;<sub>x</sub>&sup2;&psi; + <span class="c-acc">U'(|&psi;|&sup2;)</span> &psi; = 0
+      &nbsp;&nbsp;&nbsp;&nbsp;with&nbsp;&nbsp;
+      <span class="c-acc">U(|&psi;|&sup2;)</span> = m&sup2;|&psi;|&sup2; &minus; &frac12;&alpha;|&psi;|&sup4; + &frac13;&beta;|&psi;|&sup6;
+      &nbsp;&nbsp;<span class="dim">(here m=1, &alpha;=2, &beta;=1, c=1)</span>
+    </div>
+
+    <div class="controls" id="c1">
+      <button data-mode="massless">1. Massless wave (m=0)</button>
+      <button data-mode="linear">2. Linear massive (m=1, &alpha;=0)</button>
+      <button data-mode="real">3. Nonlinear, NO spin (&omega;=0)</button>
+      <button data-mode="qball" class="on">4. Full Q-ball (spinning &omega;=0.70)</button>
+      <button id="c1-play">Pause</button>
+      <button id="c1-reset">Restart</button>
+    </div>
+
+    <div class="canvas-row">
+      <div class="plot-wrap">
+        <canvas id="cv1-env"></canvas>
+        <div class="plot-label" id="lbl1-env"></div>
+      </div>
+      <div class="plot-wrap">
+        <canvas id="cv1-cork"></canvas>
+        <div class="plot-label"><b>Complex spiral</b> (Re &psi;, Im &psi;) along x — watch the Q-ball spin in place!</div>
+      </div>
+    </div>
+    <div class="legend">
+      <span><i class="sw" style="background:#66f2ff"></i>Amplitude envelope |&psi;(x,t)|</span>
+      <span><i class="sw" style="background:#ff9944"></i>Real part Re &psi;(x,t)</span>
+      <span><i class="sw" style="background:#c49bff"></i>Imaginary part Im &psi;(x,t)</span>
+      <span><i class="sw" style="background:rgba(168,255,128,.45)"></i>Initial shape |&psi;(x,0)|</span>
+    </div>
+  </section>
+
+  <!-- ======================================================================================== -->
+  <!-- STEP 2: FORCE BALANCE -->
+  <!-- ======================================================================================== -->
+  <section class="card">
+    <span class="step-tag">Step 2 · Exact Balance</span>
+    <h2>Why one specific bell shape stays completely stationary</h2>
+    <p>
+      Plug a stationary spinning envelope <code>&psi;(x, t) = f(x) e<sup>i&omega;t</sup></code> into the wave equation.
+      The time derivative brings down <code>&minus;&omega;&sup2;</code>, and the phase factor <code>e<sup>i&omega;t</sup></code> cancels out completely!
+      What remains is a <b>three-way balance of forces</b> on the envelope <code>f(x)</code> at every point <code>x</code>:
+    </p>
+    <div class="eq">
+      <span class="c-vio">&part;<sub>t</sub>&sup2;f<sub>env</sub></span> =
+      <span class="c-cyan">f''(x)</span>
+      + <span class="c-grn">&omega;&sup2; f(x)</span>
+      &minus; <span class="c-acc">(m&sup2; &minus; &alpha;f&sup2; + &beta;f&sup4;) f(x)</span>
+      &nbsp;=&nbsp; <b>0</b>
+    </div>
+    <p>
+      Look at the three terms on the right:
+      <b>Curvature</b> (<span style="color:var(--cyan)">f''</span>) pulls the peak down and lifts the outer wings up (dispersion trying to flatten the lump).
+      <b>Spin</b> (<span style="color:var(--green)">+&omega;&sup2;f</span>) acts like a centrifugal outward push.
+      <b>Potential pull</b> (<span style="color:var(--accent)">&minus;U'f</span>) pulls strongly inward in the wings (where <code>f</code> is small) and softens right in the core (where <code>&minus;&alpha;f&sup2;</code> digs an attractive well).
+      Only when the shape <code>f(x)</code> is tuned just right do all three cancel to <b>0 everywhere</b>!
+    </p>
+
+    <div class="controls" id="c2">
+      <button data-pert="exact" class="on">Exact Q-ball shape</button>
+      <button data-pert="narrow">Too narrow (pinched)</button>
+      <button data-pert="wide">Too wide (bloated)</button>
+      <button data-pert="tall">Too tall (over-compressed)</button>
+      <span class="slider-grp">
+        <label for="c2-omega">Spin &omega;</label>
+        <input id="c2-omega" type="range" min="0.52" max="0.95" step="0.01" value="0.70" />
+        <output id="c2-omega-out">0.70</output>
+      </span>
+    </div>
+
+    <div class="canvas-row">
+      <div class="plot-wrap">
+        <canvas id="cv2-prof"></canvas>
+        <div class="plot-label"><b>Wave profile f(x)</b> (green = exact stationary Q-ball)</div>
+      </div>
+      <div class="plot-wrap">
+        <canvas id="cv2-force"></canvas>
+        <div class="plot-label" id="lbl2-force"><b>Force budget at every x</b></div>
+      </div>
+    </div>
+    <div class="legend">
+      <span><i class="sw" style="background:#66f2ff"></i>Curvature f''(x)</span>
+      <span><i class="sw" style="background:#a8ff80"></i>Centrifugal spin +&omega;&sup2;f</span>
+      <span><i class="sw" style="background:#ff9944"></i>Potential pull &minus;U'(f&sup2;)f</span>
+      <span><i class="sw" style="background:#ff6b6b"></i><b>Net acceleration</b> (zero = stationary!)</span>
+    </div>
+  </section>
+
+  <!-- ======================================================================================== -->
+  <!-- STEP 3: COLEMAN'S ROLLING BALL ANALOGY -->
+  <!-- ======================================================================================== -->
+  <section class="card">
+    <span class="step-tag">Step 3 · Coleman's Trick</span>
+    <h2>Finding the exact shape: a marble rolling on an upside-down hill</h2>
+    <p>
+      Sidney Coleman noticed a gorgeous trick for solving <code>f''(r) + ((d&minus;1)/r) f'(r) = &minus;dV<sub>mech</sub>/df</code>.
+      Pretend space <code>r</code> is <b>time</b>, and field height <code>f</code> is the <b>position of a marble</b> rolling in the
+      upside-down potential <code>V<sub>mech</sub>(f) = &frac12;&omega;&sup2;f&sup2; &minus; &frac12;U(f&sup2;)</code>
+      (with extra viscous friction <code>(d&minus;1)/r</code> in 2D/3D!).
+    </p>
+    <div class="eq">
+      V<sub>mech</sub>(f) = &frac12;(<span class="c-grn">&omega;&sup2;</span> &minus; m&sup2;) f&sup2; + &frac14;&alpha; f&sup4; &minus; &frac16;&beta; f&sup6;
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="dim">Q-balls exist iff &omega;<sub>min</sub> = 0.50 &lt; &omega; &lt; m = 1.00</span>
+    </div>
+    <p>
+      To make a localized lump that fades smoothly to <code>f &rarr; 0</code> far away, release the marble from rest at peak height <code>f<sub>0</sub></code>
+      so it rolls down the valley and comes to rest <b>precisely on top of the hill at <code>f = 0</code></b>:
+      too low and it turns back up (never reaches 0); too high and it shoots past 0 into negative <code>f</code>.
+      Drag <code>&omega;</code> down toward <code>0.50</code> to watch the right hill climb up to match <code>f = 0</code>,
+      making the marble linger near the top before rolling off—creating a huge, flat-topped <b>"thin-wall" Q-ball</b>!
+    </p>
+
+    <div class="controls" id="c3">
+      <span class="slider-grp">
+        <label for="c3-omega">&omega;</label>
+        <input id="c3-omega" type="range" min="0.46" max="1.04" step="0.005" value="0.70" />
+        <output id="c3-omega-out">0.700</output>
+      </span>
+      <span class="slider-grp">
+        <label for="c3-f0">Start f<sub>0</sub></label>
+        <input id="c3-f0" type="range" min="0.20" max="1.45" step="0.002" value="1.08" />
+        <output id="c3-f0-out">1.080</output>
+      </span>
+      <button id="c3-snap" class="on">Snap to exact Q-ball f<sub>0</sub>*</button>
+      <button id="c3-dim">Dimension: 1D (no friction)</button>
+      <button id="c3-replay">Roll marble</button>
+    </div>
+
+    <div class="canvas-row">
+      <div class="plot-wrap tall">
+        <canvas id="cv3-hill"></canvas>
+        <div class="plot-label"><b>Upside-down hill V<sub>mech</sub>(f)</b> — marble released at f<sub>0</sub></div>
+      </div>
+      <div class="plot-wrap tall">
+        <canvas id="cv3-prof"></canvas>
+        <div class="plot-label"><b>Resulting radial profile f(r)</b> traced by the rolling marble</div>
+      </div>
+    </div>
+    <div class="status-line" id="c3-status"></div>
+  </section>
+
+  <!-- ======================================================================================== -->
+  <!-- STEP 4: WHY IT CAN'T DISSOLVE (ENERGY PER CHARGE) -->
+  <!-- ======================================================================================== -->
+  <section class="card">
+    <span class="step-tag">Step 4 · Stability &amp; Binding</span>
+    <h2>Why it can't evaporate into ripples—and why mergers radiate</h2>
+    <p>
+      The global phase symmetry <code>&psi; &rarr; e<sup>i&phi;</sup>&psi;</code> conserves total <b>charge</b>
+      <code>Q = 2 &int; Im(&psi;* &part;<sub>t</sub>&psi;) dx = 2&omega; &int; f&sup2; dx</code>.
+      Free small-amplitude ripples cost at least <code>m = 1.00</code> unit of energy per unit of charge <code>Q</code>.
+      Inside our Q-ball, the attractive <code>&minus;&frac12;&alpha;f&sup4;</code> term dips <code>U(f&sup2;)/f&sup2;</code> below <code>m&sup2; = 1</code>,
+      so storing charge inside a lump costs strictly <b>less than <code>m</code> per unit of <code>Q</code></b>:
+    </p>
+    <div class="eq">
+      E<sub>Q-ball</sub>(Q) &lt; <span class="c-red">m &middot; Q</span>
+      &nbsp;&nbsp;(can't evaporate into free ripples!)
+      &nbsp;&nbsp;&nbsp;&nbsp;&amp;&nbsp;&nbsp;&nbsp;&nbsp;
+      E(2Q) &lt; <span class="c-acc">2 E(Q)</span>
+      &nbsp;&nbsp;(merging two balls releases binding energy!)
+    </div>
+
+    <div class="canvas-row">
+      <div class="plot-wrap short">
+        <canvas id="cv4-u"></canvas>
+        <div class="plot-label"><b>Potential energy per charge²: U(f²)/f²</b> — the dip below m²=1 is what makes Q-balls possible</div>
+      </div>
+      <div class="plot-wrap short">
+        <canvas id="cv4-eq"></canvas>
+        <div class="plot-label"><b>Total energy E(Q)</b> vs. free-wave line mQ (computed from exact 1D Q-balls)</div>
+      </div>
+    </div>
+    <div class="callout">
+      <b>Look at the right graph:</b> The green Q-ball curve bends <i>downward</i> (concave) below the red free-wave line <code>E = mQ</code>.
+      That single geometric curve explains two things at once: (1) a Q-ball can't dissolve into ripples because ripples lie higher up on the red line;
+      (2) two Q-balls of charge <code>Q</code> (orange dot at <code>2E(Q)</code>) sit <b>above</b> a single merged Q-ball of charge <code>2Q</code>—so when they merge in-phase,
+      that vertical energy gap <b>must</b> be radiated away as ripples!
+    </div>
+  </section>
+
+  <!-- ======================================================================================== -->
+  <!-- STEP 5: MOVING Q-BALLS & PHASE COLLISIONS -->
+  <!-- ======================================================================================== -->
+  <section class="card">
+    <span class="step-tag">Step 5 · Motion &amp; Collisions</span>
+    <h2>Lorentz phase stripes &amp; why phase decides bounce vs. merge</h2>
+    <p>
+      Because the wave equation is Lorentz-invariant (at the pool wave speed <code>c<sub>m</sub></code>), boosting a stationary Q-ball
+      to velocity <code>v</code> contracts its width by <code>&gamma;</code> <b>and</b> tilts its internal clock across space:
+    </p>
+    <div class="eq">
+      &psi;(x, t) = f(&gamma;(x &minus; vt)) &middot; exp<Big>(</Big>i [&theta;<sub>0</sub> + &omega;&gamma;(t &minus; <span class="c-acc">vx/c<sub>m</sub>&sup2;</span>)]<Big>)</Big>
+    </div>
+    <p>
+      When two Q-balls collide, their complex fields simply <b>add</b> in the overlap region:
+      <b>Opposite phase (&Delta;&theta; = &pi;)</b> cancels <code>&psi; &rarr; 0</code> at the midpoint—creating a sharp gradient wall that makes them <b>bounce elastically</b>.
+      <b>Same phase (&Delta;&theta; = 0)</b> doubles <code>|&psi;|</code> in the middle, dipping into the attractive well so they <b>fuse and radiate binding ripples</b>.
+      And flipping the spin direction (<code>&minus;Q</code> anti-ball) cancels total charge to <code>Q = 0</code>, letting both <b>annihilate</b> into pure waves!
+    </p>
+
+    <div class="controls" id="c5">
+      <span class="slider-grp">
+        <label for="c5-v">Speed v/c<sub>m</sub></label>
+        <input id="c5-v" type="range" min="0.10" max="0.80" step="0.02" value="0.45" />
+        <output id="c5-v-out">0.45</output>
+      </span>
+      <span class="slider-grp">
+        <label for="c5-dth">Phase &Delta;&theta;</label>
+        <input id="c5-dth" type="range" min="0" max="1" step="0.05" value="1.00" />
+        <output id="c5-dth-out">1.00&pi;</output>
+      </span>
+      <button id="c5-anti">Right ball: +Q</button>
+      <button id="c5-play">Pause</button>
+      <button id="c5-reset">Restart</button>
+    </div>
+
+    <div class="plot-wrap tall">
+      <canvas id="cv5-col"></canvas>
+      <div class="plot-label" id="lbl5-col"></div>
+    </div>
+    <div class="legend">
+      <span><i class="sw" style="background:#66f2ff"></i>Envelope |&psi;(x,t)| (filled by phase hue!)</span>
+      <span><i class="sw" style="background:rgba(255,255,255,.7)"></i>Real part Re &psi;(x,t) — watch the Lorentz phase stripes inside moving balls</span>
+      <span><i class="sw" style="background:#ff9944"></i>Midpoint node when &Delta;&theta; = &pi;</span>
+    </div>
+  </section>
+
+</article>
+
+<script>
+"use strict";
+
+// ---------------------------------------------------------------------------------------------
+// Shared Q-ball math (c = 1, m = 1, alpha = 2, beta = 1 => omega_min = 0.50, omega_max = 1.00)
+// ---------------------------------------------------------------------------------------------
+const M2 = 1.0, ALPHA = 2.0, BETA = 1.0;
+
+function U_val(a2) { return M2 * a2 - 0.5 * ALPHA * a2 * a2 + (BETA / 3) * a2 * a2 * a2; }
+function dU_val(a2) { return M2 - ALPHA * a2 + BETA * a2 * a2; }
+// Mechanical potential for rolling marble: f'' + ((d-1)/r)f' = -dVmech/df
+// Note: f'' = (m^2 - w^2 - alpha f^2 + beta f^4) f = -d/df[ 0.5*(w^2 - m^2)f^2 + 0.25*alpha f^4 - (beta/6) f^6 ]
+function V_mech(f, w) {
+  const f2 = f * f;
+  return 0.5 * (w * w - M2) * f2 + 0.25 * ALPHA * f2 * f2 - (BETA / 6) * f2 * f2 * f2;
+}
+
+/** Exact closed-form 1D Q-ball profile for omega in (0.5, 1.0). */
+function exact1DProfile(x, w) {
+  const k2 = M2 - w * w;
+  if (k2 <= 0) return 0;
+  const k = Math.sqrt(k2);
+  const inner = 0.25 * ALPHA * ALPHA - (4 / 3) * BETA * k2;
+  if (inner < 0) return 0;
+  const denom = 0.5 * ALPHA + Math.sqrt(inner) * Math.cosh(2 * k * x);
+  return Math.sqrt(Math.max(0, (2 * k2) / denom));
+}
+
+function exact1DPeak(w) { return exact1DProfile(0, w); }
+
+/** RK4 shoot for 1D (dim=1) or 2D (dim=2) rolling marble from f(0)=f0, f'(0)=0. */
+function rollMarble(w, f0, dim = 1, rMax = 14.0, dr = 0.01) {
+  const n = Math.ceil(rMax / dr);
+  const k2 = M2 - w * w;
+  const rhs = (r, fv, fpv) => {
+    const f2 = fv * fv;
+    const dV = (k2 - ALPHA * f2 + BETA * f2 * f2) * fv;
+    if (dim === 1) return dV;
+    return r < 1e-9 ? 0.5 * dV : dV - fpv / r;
+  };
+  const rArr = new Float64Array(n + 1);
+  const fArr = new Float64Array(n + 1);
+  let f = f0, fp = 0, len = 1;
+  rArr[0] = 0; fArr[0] = f0;
+  let outcome = "bound";
+  for (let i = 0; i < n; i++) {
+    const r = i * dr;
+    const k1f = fp, k1p = rhs(r, f, fp);
+    const k2f = fp + 0.5 * dr * k1p, k2p = rhs(r + 0.5 * dr, f + 0.5 * dr * k1f, k2f);
+    const k3f = fp + 0.5 * dr * k2p, k3p = rhs(r + 0.5 * dr, f + 0.5 * dr * k2f, k3f);
+    const k4f = fp + dr * k3p, k4p = rhs(r + dr, f + dr * k3f, k4f);
+    f += (dr / 6) * (k1f + 2 * k2f + 2 * k3f + k4f);
+    fp += (dr / 6) * (k1p + 2 * k2p + 2 * k3p + k4p);
+    rArr[i + 1] = r + dr;
+    fArr[i + 1] = f;
+    len = i + 2;
+    if (f < -0.35) { outcome = "overshoot"; break; }
+    if (Math.abs(f) > 2.2) { outcome = "escape"; break; }
+  }
+  if (outcome === "bound") {
+    let crossedZero = false, turnedUp = false;
+    for (let i = 2; i < len; i++) {
+      if (fArr[i] < 0) { crossedZero = true; break; }
+      if (fArr[i] > fArr[i - 1] && rArr[i] > 0.4) { turnedUp = true; break; }
+    }
+    if (crossedZero) outcome = "overshoot";
+    else if (turnedUp) outcome = "undershoot";
+    else outcome = "exact";
+  }
+  return { r: rArr, f: fArr, len, outcome };
+}
+
+/** Find exact f0* by bisection for dim=1 or dim=2. Returns null if omega outside (0.5, 1.0). */
+function findExactF0(w, dim) {
+  if (w <= 0.5005 || w >= 0.999) return null;
+  if (dim === 1) return exact1DPeak(w);
+  const k2 = M2 - w * w;
+  const disc = Math.sqrt(Math.max(0, ALPHA * ALPHA - 4 * BETA * k2));
+  let lo = Math.sqrt((ALPHA - disc) / (2 * BETA)) + 1e-5;
+  let hi = Math.sqrt((ALPHA + disc) / (2 * BETA)) - 1e-6;
+  const shootSign = (f0) => {
+    const res = rollMarble(w, f0, 2, 18.0, 0.015);
+    if (res.outcome === "overshoot") return -1;
+    return +1;
+  };
+  for (let k = 0; k < 48; k++) {
+    const mid = 0.5 * (lo + hi);
+    if (shootSign(mid) > 0) lo = mid; else hi = mid;
+  }
+  return 0.5 * (lo + hi);
+}
+
+function hsvToCss(h, s, v, a = 1) {
+  h = ((h % 360) + 360) % 360;
+  const c = v * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = v - c;
+  let r = 0, g = 0, b = 0;
+  if (h < 60) { r = c; g = x; } else if (h < 120) { r = x; g = c; }
+  else if (h < 180) { g = c; b = x; } else if (h < 240) { g = x; b = c; }
+  else if (h < 300) { r = x; b = c; } else { r = c; b = x; }
+  return `rgba(${((r + m) * 255) | 0},${((g + m) * 255) | 0},${((b + m) * 255) | 0},${a})`;
+}
+
+function prepCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.max(1, Math.floor(cv.clientWidth * dpr));
+  const h = Math.max(1, Math.floor(cv.clientHeight * dpr));
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  return { ctx: cv.getContext("2d"), w, h, dpr };
+}
+
+// =============================================================================================
+// SECTION 1: LIVE 1D WAVE LAB (massless / linear / real nonlinear / Q-ball)
+// =============================================================================================
+const Lab1 = (() => {
+  const NX = 360, L = 32.0, DX = L / (NX - 1), DT = DX * 0.55;
+  let r0 = new Float64Array(NX), i0 = new Float64Array(NX);
+  let r1 = new Float64Array(NX), i1 = new Float64Array(NX);
+  let r2 = new Float64Array(NX), i2 = new Float64Array(NX);
+  const initEnv = new Float64Array(NX);
+  let mode = "qball", running = true, t = 0;
+  const W0 = 0.70;
+
+  function xAt(k) { return (k - (NX - 1) * 0.5) * DX; }
+
+  function reset() {
+    t = 0;
+    const wInit = mode === "qball" ? W0 : 0.0;
+    for (let k = 0; k < NX; k++) {
+      const x = xAt(k);
+      const amp = exact1DProfile(x, W0);
+      initEnv[k] = amp;
+      r1[k] = amp; i1[k] = 0;
+      r0[k] = amp * Math.cos(-wInit * DT);
+      i0[k] = amp * Math.sin(-wInit * DT);
+    }
+    r0[0] = r0[NX - 1] = i0[0] = i0[NX - 1] = 0;
+    r1[0] = r1[NX - 1] = i1[0] = i1[NX - 1] = 0;
+  }
+
+  function step() {
+    const kLap = (DT * DT) / (DX * DX);
+    const kPot = DT * DT;
+    const m2 = mode === "massless" ? 0 : M2;
+    const nonlin = mode === "real" || mode === "qball";
+    for (let k = 1; k < NX - 1; k++) {
+      const cr = r1[k], ci = i1[k];
+      const lapR = r1[k - 1] + r1[k + 1] - 2 * cr;
+      const lapI = i1[k - 1] + i1[k + 1] - 2 * ci;
+      const a2 = cr * cr + ci * ci;
+      const dU = nonlin ? (m2 - ALPHA * a2 + BETA * a2 * a2) : m2;
+      let nr = 2 * cr - r0[k] + kLap * lapR - kPot * dU * cr;
+      let ni = 2 * ci - i0[k] + kLap * lapI - kPot * dU * ci;
+      // Gentle absorbing sponge near ends so outgoing ripples don't bounce back and clutter
+      const edge = Math.min(k, NX - 1 - k);
+      if (edge < 22) {
+        const s = (22 - edge) / 22;
+        const damp = 0.08 * s * s;
+        nr = cr + (nr - cr) * (1 - damp);
+        ni = ci + (ni - ci) * (1 - damp);
+      }
+      r2[k] = nr; i2[k] = ni;
+    }
+    r2[0] = r2[NX - 1] = i2[0] = i2[NX - 1] = 0;
+    const tr = r0, ti = i0; r0 = r1; i0 = i1; r1 = r2; i1 = i2; r2 = tr; i2 = ti;
+    t += DT;
+  }
+
+  const cvEnv = document.getElementById("cv1-env");
+  const cvCork = document.getElementById("cv1-cork");
+  const lblEnv = document.getElementById("lbl1-env");
+
+  function draw() {
+    // 1. Envelope + Re/Im plot
+    {
+      const { ctx, w, h, dpr } = prepCanvas(cvEnv);
+      ctx.fillStyle = "#04060b"; ctx.fillRect(0, 0, w, h);
+      const midY = h * 0.54, scaleY = h * 0.34;
+      ctx.strokeStyle = "#1c2742"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(w, midY); ctx.stroke();
+
+      // Initial envelope ghost
+      ctx.strokeStyle = "rgba(168,255,128,0.35)"; ctx.lineWidth = 1.3 * dpr;
+      ctx.setLineDash([4 * dpr, 4 * dpr]);
+      ctx.beginPath();
+      for (let k = 0; k < NX; k++) {
+        const px = (k / (NX - 1)) * w, py = midY - initEnv[k] * scaleY;
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+
+      // Re and Im
+      const drawLine = (arr, col, lw) => {
+        ctx.strokeStyle = col; ctx.lineWidth = lw * dpr;
+        ctx.beginPath();
+        for (let k = 0; k < NX; k++) {
+          const px = (k / (NX - 1)) * w, py = midY - arr[k] * scaleY;
+          if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      };
+      drawLine(i1, "rgba(196,155,255,0.75)", 1.3);
+      drawLine(r1, "rgba(255,153,68,0.85)", 1.4);
+
+      // Envelope |psi|
+      ctx.strokeStyle = "#66f2ff"; ctx.lineWidth = 2.0 * dpr;
+      ctx.beginPath();
+      for (let k = 0; k < NX; k++) {
+        const px = (k / (NX - 1)) * w, py = midY - Math.hypot(r1[k], i1[k]) * scaleY;
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      const names = {
+        massless: "Massless wave: splits into two halves flying apart at c",
+        linear: "Linear massive wave: disperses into ringing ripples",
+        real: "Nonlinear, NO spin: collapses & radiates away!",
+        qball: "Full Q-ball: Re/Im oscillate smoothly while |ψ| stays rock-solid!",
+      };
+      lblEnv.innerHTML = `<b>t = ${t.toFixed(1)}</b> · ${names[mode]}`;
+    }
+
+    // 2. Pseudo-3D complex corkscrew (x along horizontal, Re vertical, Im depth-projected)
+    {
+      const { ctx, w, h, dpr } = prepCanvas(cvCork);
+      ctx.fillStyle = "#04060b"; ctx.fillRect(0, 0, w, h);
+      const midY = h * 0.54, scaleR = h * 0.28;
+      // Axis
+      ctx.strokeStyle = "#1c2742"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(20 * dpr, midY); ctx.lineTo(w - 20 * dpr, midY); ctx.stroke();
+
+      // Complex plane reference ring at x = 0
+      const cx0 = w * 0.5;
+      ctx.strokeStyle = "rgba(102,242,255,0.2)";
+      ctx.beginPath();
+      ctx.ellipse(cx0, midY, scaleR * 0.42, scaleR * 1.05, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Spokes along x every 8 cells
+      for (let k = 8; k < NX - 8; k += 6) {
+        const amp = Math.hypot(r1[k], i1[k]);
+        if (amp < 0.03) continue;
+        const bx = (20 * dpr) + (k / (NX - 1)) * (w - 40 * dpr);
+        const px = bx + i1[k] * scaleR * 0.40;
+        const py = midY - r1[k] * scaleR - i1[k] * scaleR * 0.22;
+        const hue = Math.atan2(i1[k], r1[k]) * (180 / Math.PI) + 180;
+        ctx.strokeStyle = hsvToCss(hue, 0.85, 0.9, 0.55);
+        ctx.lineWidth = 1.2 * dpr;
+        ctx.beginPath(); ctx.moveTo(bx, midY); ctx.lineTo(px, py); ctx.stroke();
+      }
+      // Tip curve
+      ctx.lineWidth = 2.2 * dpr;
+      ctx.beginPath();
+      for (let k = 0; k < NX; k++) {
+        const bx = (20 * dpr) + (k / (NX - 1)) * (w - 40 * dpr);
+        const px = bx + i1[k] * scaleR * 0.40;
+        const py = midY - r1[k] * scaleR - i1[k] * scaleR * 0.22;
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.strokeStyle = "#66f2ff";
+      ctx.stroke();
+    }
+  }
+
+  document.querySelectorAll("#c1 button[data-mode]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#c1 button[data-mode]").forEach(b => b.classList.remove("on"));
+      btn.classList.add("on");
+      mode = btn.dataset.mode;
+      reset();
+    });
+  });
+  const playBtn = document.getElementById("c1-play");
+  playBtn.addEventListener("click", () => { running = !running; playBtn.textContent = running ? "Pause" : "Play"; });
+  document.getElementById("c1-reset").addEventListener("click", reset);
+
+  reset();
+  return { tick() { if (running) { step(); step(); step(); } draw(); } };
+})();
+
+// =============================================================================================
+// SECTION 2: FORCE BALANCE INSPECTOR
+// =============================================================================================
+const Force2 = (() => {
+  let pert = "exact", omega = 0.70;
+  const cvProf = document.getElementById("cv2-prof");
+  const cvForce = document.getElementById("cv2-force");
+  const lblForce = document.getElementById("lbl2-force");
+
+  function draw() {
+    const N = 260, xMax = 9.0, dx = (2 * xMax) / (N - 1);
+    const fEx = new Float64Array(N), fCur = new Float64Array(N);
+    const stretch = pert === "narrow" ? 1.45 : (pert === "wide" ? 0.68 : 1.0);
+    const ampScale = pert === "tall" ? 1.18 : 1.0;
+
+    for (let k = 0; k < N; k++) {
+      const x = -xMax + k * dx;
+      fEx[k] = exact1DProfile(x, omega);
+      fCur[k] = ampScale * exact1DProfile(x * stretch, omega);
+    }
+
+    // 1. Profile canvas
+    {
+      const { ctx, w, h, dpr } = prepCanvas(cvProf);
+      ctx.fillStyle = "#04060b"; ctx.fillRect(0, 0, w, h);
+      const baseY = h * 0.86, scaleY = h * 0.54;
+      ctx.strokeStyle = "#1c2742"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0, baseY); ctx.lineTo(w, baseY); ctx.stroke();
+
+      // Exact ghost
+      ctx.strokeStyle = "rgba(168,255,128,0.45)"; ctx.lineWidth = 1.6 * dpr;
+      ctx.setLineDash([4 * dpr, 4 * dpr]);
+      ctx.beginPath();
+      for (let k = 0; k < N; k++) {
+        const px = (k / (N - 1)) * w, py = baseY - fEx[k] * scaleY;
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+
+      // Current profile
+      ctx.strokeStyle = "#66f2ff"; ctx.lineWidth = 2.2 * dpr;
+      ctx.beginPath();
+      for (let k = 0; k < N; k++) {
+        const px = (k / (N - 1)) * w, py = baseY - fCur[k] * scaleY;
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+
+    // 2. Forces canvas
+    {
+      const { ctx, w, h, dpr } = prepCanvas(cvForce);
+      ctx.fillStyle = "#04060b"; ctx.fillRect(0, 0, w, h);
+      const midY = h * 0.54;
+      const curv = new Float64Array(N), spin = new Float64Array(N), pot = new Float64Array(N), net = new Float64Array(N);
+      let maxAbs = 0.8;
+      for (let k = 1; k < N - 1; k++) {
+        const f = fCur[k];
+        curv[k] = (fCur[k - 1] + fCur[k + 1] - 2 * f) / (dx * dx);
+        spin[k] = omega * omega * f;
+        pot[k] = -dU_val(f * f) * f;
+        net[k] = curv[k] + spin[k] + pot[k];
+        maxAbs = Math.max(maxAbs, Math.abs(curv[k]), Math.abs(spin[k]), Math.abs(pot[k]), Math.abs(net[k]));
+      }
+      const scaleY = (h * 0.40) / maxAbs;
+      ctx.strokeStyle = "#1c2742"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(w, midY); ctx.stroke();
+
+      const plot = (arr, col, lw) => {
+        ctx.strokeStyle = col; ctx.lineWidth = lw * dpr;
+        ctx.beginPath();
+        for (let k = 1; k < N - 1; k++) {
+          const px = (k / (N - 1)) * w, py = midY - arr[k] * scaleY;
+          if (k === 1) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      };
+      plot(curv, "#66f2ff", 1.5);
+      plot(spin, "#a8ff80", 1.5);
+      plot(pot, "#ff9944", 1.5);
+      plot(net, "#ff6b6b", 2.4);
+
+      const msgs = {
+        exact: "Net acceleration = 0 everywhere! Curvature + Spin + Potential cancel identically.",
+        narrow: "Too narrow: negative curvature f'' overwhelms the peak → lump spreads outward!",
+        wide: "Too wide: attractive core & potential pull dominate → lump pinches inward!",
+        tall: "Too tall: βf⁴ stiffening wall violently kicks the peak back down!",
+      };
+      lblForce.innerHTML = `<b>Force budget</b> · ${msgs[pert]}`;
+    }
+  }
+
+  document.querySelectorAll("#c2 button[data-pert]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#c2 button[data-pert]").forEach(b => b.classList.remove("on"));
+      btn.classList.add("on");
+      pert = btn.dataset.pert;
+      draw();
+    });
+  });
+  const sl = document.getElementById("c2-omega");
+  const out = document.getElementById("c2-omega-out");
+  sl.addEventListener("input", () => { omega = parseFloat(sl.value); out.textContent = omega.toFixed(2); draw(); });
+  return { draw };
+})();
+
+// =============================================================================================
+// SECTION 3: COLEMAN'S ROLLING MARBLE SHOOTING DEMO
+// =============================================================================================
+const Hill3 = (() => {
+  const slW = document.getElementById("c3-omega"), outW = document.getElementById("c3-omega-out");
+  const slF = document.getElementById("c3-f0"), outF = document.getElementById("c3-f0-out");
+  const snapBtn = document.getElementById("c3-snap");
+  const dimBtn = document.getElementById("c3-dim");
+  const repBtn = document.getElementById("c3-replay");
+  const stEl = document.getElementById("c3-status");
+  const cvHill = document.getElementById("cv3-hill");
+  const cvProf = document.getElementById("cv3-prof");
+
+  let omega = 0.70, f0 = exact1DPeak(0.70), dim = 1, snapExact = true;
+  let traj = null, animIdx = 0;
+
+  function recompute(resetAnim = true) {
+    const fExact = findExactF0(omega, dim);
+    if (snapExact && fExact !== null) {
+      f0 = fExact;
+      slF.value = f0.toFixed(3);
+      outF.textContent = f0.toFixed(3);
+    }
+    traj = rollMarble(omega, f0, dim, 14.0, 0.015);
+    if (resetAnim) animIdx = 0;
+
+    if (fExact === null) {
+      stEl.innerHTML = omega <= 0.5
+        ? `<span class="bad"><b>No Q-ball exists for &omega; &le; 0.50:</b></span> the right-hand hill drops below V(0)=0, so no marble can ever climb back up to f=0!`
+        : `<span class="bad"><b>No Q-ball exists for &omega; &ge; 1.00:</b></span> f=0 turns into a valley instead of a hilltop, so waves oscillate forever instead of decaying!`;
+    } else {
+      const diff = f0 - fExact;
+      const cls = Math.abs(diff) < 0.004 ? "good" : (diff > 0 ? "bad" : "warn");
+      const verdict = Math.abs(diff) < 0.004
+        ? "EXACT Q-BALL! Marble glides to rest right on top of f = 0."
+        : (diff > 0 ? "OVERSHOOT: started too high on the hill — shoots past f = 0 into negative f."
+                    : "UNDERSHOOT: not enough energy to reach f = 0 — rolls back into the valley.");
+      stEl.innerHTML =
+        `Exact f<sub>0</sub>* (${dim}D) = <b>${fExact.toFixed(4)}</b> · Your f<sub>0</sub> = <b>${f0.toFixed(4)}</b> · ` +
+        `<span class="${cls}"><b>${verdict}</b></span>`;
+    }
+  }
+
+  function draw() {
+    if (!traj) return;
+    animIdx = Math.min(traj.len - 1, animIdx + 8);
+    const curF = traj.f[animIdx];
+    const curR = traj.r[animIdx];
+
+    // 1. V_mech(f) hill
+    {
+      const { ctx, w, h, dpr } = prepCanvas(cvHill);
+      ctx.fillStyle = "#04060b"; ctx.fillRect(0, 0, w, h);
+      const fMin = -0.35, fMax = 1.55;
+      const mapX = (fv) => ((fv - fMin) / (fMax - fMin)) * w;
+      const vMin = -0.18, vMax = 0.22;
+      const mapY = (vv) => h - ((vv - vMin) / (vMax - vMin)) * h;
+
+      // Axes: f=0 vertical, V=0 horizontal
+      ctx.strokeStyle = "#23304d"; ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, mapY(0)); ctx.lineTo(w, mapY(0));
+      ctx.moveTo(mapX(0), 0); ctx.lineTo(mapX(0), h);
+      ctx.stroke();
+
+      // Target hilltop marker at (0, 0)
+      ctx.fillStyle = "rgba(168,255,128,0.8)";
+      ctx.beginPath(); ctx.arc(mapX(0), mapY(0), 4 * dpr, 0, Math.PI * 2); ctx.fill();
+
+      // Potential curve
+      ctx.strokeStyle = "#ff9944"; ctx.lineWidth = 2.2 * dpr;
+      ctx.beginPath();
+      for (let s = 0; s <= 240; s++) {
+        const fv = fMin + (fMax - fMin) * (s / 240);
+        const px = mapX(fv), py = mapY(V_mech(fv, omega));
+        if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Starting height horizontal guide
+      const vStart = V_mech(f0, omega);
+      ctx.strokeStyle = "rgba(102,242,255,0.28)"; ctx.setLineDash([4 * dpr, 4 * dpr]);
+      ctx.beginPath(); ctx.moveTo(0, mapY(vStart)); ctx.lineTo(w, mapY(vStart)); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Rolling marble!
+      const mx = mapX(curF), my = mapY(V_mech(curF, omega));
+      ctx.fillStyle = "#66f2ff";
+      ctx.beginPath(); ctx.arc(mx, my, 6 * dpr, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.5 * dpr; ctx.stroke();
+
+      ctx.fillStyle = "#8fa3c7"; ctx.font = `${10 * dpr}px ui-monospace, monospace`;
+      ctx.fillText("f = 0 (target hilltop)", mapX(0) + 6 * dpr, mapY(0) - 6 * dpr);
+    }
+
+    // 2. Traced radial profile f(r)
+    {
+      const { ctx, w, h, dpr } = prepCanvas(cvProf);
+      ctx.fillStyle = "#04060b"; ctx.fillRect(0, 0, w, h);
+      const rMax = 14.0, fMin = -0.35, fMax = 1.55;
+      const mapX = (rv) => 16 * dpr + (rv / rMax) * (w - 28 * dpr);
+      const mapY = (fv) => h - ((fv - fMin) / (fMax - fMin)) * (h - 24 * dpr) - 10 * dpr;
+
+      ctx.strokeStyle = "#23304d"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0, mapY(0)); ctx.lineTo(w, mapY(0)); ctx.stroke();
+
+      // Exact Q-ball reference if exists
+      const fEx = findExactF0(omega, dim);
+      if (fEx !== null) {
+        const exT = rollMarble(omega, fEx, dim, rMax, 0.02);
+        ctx.strokeStyle = "rgba(168,255,128,0.38)"; ctx.lineWidth = 1.6 * dpr;
+        ctx.setLineDash([4 * dpr, 4 * dpr]);
+        ctx.beginPath();
+        for (let k = 0; k < exT.len; k++) {
+          const px = mapX(exT.r[k]), py = mapY(exT.f[k]);
+          if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke(); ctx.setLineDash([]);
+      }
+
+      // Current traced curve up to animIdx
+      ctx.strokeStyle = "#66f2ff"; ctx.lineWidth = 2.2 * dpr;
+      ctx.beginPath();
+      for (let k = 0; k <= animIdx; k++) {
+        const px = mapX(traj.r[k]), py = mapY(traj.f[k]);
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(mapX(curR), mapY(curF), 4.5 * dpr, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  slW.addEventListener("input", () => { omega = parseFloat(slW.value); outW.textContent = omega.toFixed(3); recompute(true); });
+  slF.addEventListener("input", () => {
+    snapExact = false; snapBtn.classList.remove("on");
+    f0 = parseFloat(slF.value); outF.textContent = f0.toFixed(3); recompute(true);
+  });
+  snapBtn.addEventListener("click", () => {
+    snapExact = !snapExact; snapBtn.classList.toggle("on", snapExact); recompute(true);
+  });
+  dimBtn.addEventListener("click", () => {
+    dim = dim === 1 ? 2 : 1;
+    dimBtn.textContent = dim === 1 ? "Dimension: 1D (no friction)" : "Dimension: 2D (radial friction −f'/r)";
+    recompute(true);
+  });
+  repBtn.addEventListener("click", () => { animIdx = 0; });
+
+  recompute(true);
+  return { draw };
+})();
+
+// =============================================================================================
+// SECTION 4: ENERGY PER CHARGE & E(Q) STABILITY CURVES (STATIC EXACT COMPUTATIONS)
+// =============================================================================================
+const Energy4 = (() => {
+  const cvU = document.getElementById("cv4-u");
+  const cvEQ = document.getElementById("cv4-eq");
+
+  // Precompute exact 1D E(Q) curve for omega in [0.515 .. 0.985]
+  const pts = [];
+  for (let w = 0.985; w >= 0.515; w -= 0.01) {
+    const dx = 0.04, xMax = 18;
+    let E = 0, Q = 0;
+    for (let x = -xMax; x <= xMax; x += dx) {
+      const f = exact1DProfile(x, w);
+      const fp = (exact1DProfile(x + 1e-4, w) - exact1DProfile(x - 1e-4, w)) / 2e-4;
+      E += (w * w * f * f + fp * fp + U_val(f * f)) * dx;
+      Q += (2 * w * f * f) * dx;
+    }
+    pts.push({ w, Q, E });
+  }
+
+  function draw() {
+    // 1. U(f^2)/f^2 vs f
+    {
+      const { ctx, w, h, dpr } = prepCanvas(cvU);
+      ctx.fillStyle = "#04060b"; ctx.fillRect(0, 0, w, h);
+      const fMax = 1.65, yMin = 0.0, yMax = 1.4;
+      const mx = (f) => 34 * dpr + (f / fMax) * (w - 46 * dpr);
+      const my = (y) => h - 22 * dpr - ((y - yMin) / (yMax - yMin)) * (h - 46 * dpr);
+
+      // Free wave threshold m^2 = 1
+      ctx.strokeStyle = "rgba(255,107,107,0.75)"; ctx.lineWidth = 1.5 * dpr;
+      ctx.setLineDash([5 * dpr, 4 * dpr]);
+      ctx.beginPath(); ctx.moveTo(mx(0), my(1)); ctx.lineTo(w - 10 * dpr, my(1)); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Minimum omega_min^2 = 0.25
+      ctx.strokeStyle = "rgba(168,255,128,0.45)"; ctx.setLineDash([3 * dpr, 3 * dpr]);
+      ctx.beginPath(); ctx.moveTo(mx(0), my(0.25)); ctx.lineTo(w - 10 * dpr, my(0.25)); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Curve U(f^2)/f^2 = 1 - f^2/2 + f^4/3 (wait: U = f^2 - f^4/2 + f^6/3? wait: check U(f^2)/f^2!)
+      // Wait: our U(a2) = M2*a2 - 0.5*ALPHA*a2^2 + (BETA/3)*a2^3 = a2 * (1 - a2 + a2^2/3)!
+      // At a2 = 1.5 (f = sqrt(1.5) = 1.225): 1 - 1.5 + 0.75 = 0.25 = omega_min^2! EXACT!
+      ctx.strokeStyle = "#66f2ff"; ctx.lineWidth = 2.2 * dpr;
+      ctx.beginPath();
+      for (let s = 0; s <= 200; s++) {
+        const f = fMax * (s / 200), a2 = f * f;
+        const val = M2 - 0.5 * ALPHA * a2 + (BETA / 3) * a2 * a2;
+        const px = mx(f), py = my(val);
+        if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Highlight Q-ball window dip
+      ctx.fillStyle = "rgba(168,255,128,0.9)";
+      ctx.beginPath(); ctx.arc(mx(Math.sqrt(1.5)), my(0.25), 4.5 * dpr, 0, Math.PI * 2); ctx.fill();
+
+      ctx.font = `${10 * dpr}px ui-monospace, monospace`;
+      ctx.fillStyle = "#ff6b6b"; ctx.fillText("m² = 1.00 (free waves)", mx(0.05), my(1.0) - 5 * dpr);
+      ctx.fillStyle = "#a8ff80"; ctx.fillText("ω²_min = 0.25 (cheapest per Q)", mx(0.62), my(0.25) - 6 * dpr);
+    }
+
+    // 2. E(Q) vs m*Q
+    {
+      const { ctx, w, h, dpr } = prepCanvas(cvEQ);
+      ctx.fillStyle = "#04060b"; ctx.fillRect(0, 0, w, h);
+      const qMax = 18.0, eMax = 18.0;
+      const mx = (q) => 32 * dpr + (q / qMax) * (w - 44 * dpr);
+      const my = (e) => h - 22 * dpr - (e / eMax) * (h - 46 * dpr);
+
+      // Free wave line E = m Q
+      ctx.strokeStyle = "rgba(255,107,107,0.75)"; ctx.lineWidth = 1.6 * dpr;
+      ctx.setLineDash([5 * dpr, 4 * dpr]);
+      ctx.beginPath(); ctx.moveTo(mx(0), my(0)); ctx.lineTo(mx(qMax), my(eMax)); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Q-ball curve E(Q)
+      ctx.strokeStyle = "#a8ff80"; ctx.lineWidth = 2.4 * dpr;
+      ctx.beginPath();
+      let started = false;
+      for (const p of pts) {
+        if (p.Q > qMax) continue;
+        const px = mx(p.Q), py = my(p.E);
+        if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Illustrate 2*E(Q) vs E(2Q) binding release!
+      const p1 = pts.find(p => p.Q >= 6.0);
+      const p2 = pts.find(p => p.Q >= p1.Q * 2);
+      if (p1 && p2) {
+        const x1 = mx(p1.Q), y1 = my(p1.E);
+        const x2 = mx(p2.Q), y2 = my(p2.E);
+        const yTwo = my(p1.E * 2);
+        // Orange vertical binding-release arrow
+        ctx.strokeStyle = "#ff9944"; ctx.lineWidth = 2.0 * dpr;
+        ctx.beginPath(); ctx.moveTo(x2, yTwo); ctx.lineTo(x2, y2); ctx.stroke();
+        ctx.fillStyle = "#ff9944";
+        ctx.beginPath(); ctx.arc(x1, y1, 4 * dpr, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x2, yTwo, 4 * dpr, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#a8ff80";
+        ctx.beginPath(); ctx.arc(x2, y2, 4 * dpr, 0, Math.PI * 2); ctx.fill();
+
+        ctx.font = `${10 * dpr}px ui-monospace, monospace`;
+        ctx.fillStyle = "#ff9944";
+        ctx.fillText("2·E(Q)", x2 - 42 * dpr, yTwo - 5 * dpr);
+        ctx.fillText("radiated ΔE", x2 + 6 * dpr, 0.5 * (yTwo + y2) + 3 * dpr);
+      }
+      ctx.font = `${10 * dpr}px ui-monospace, monospace`;
+      ctx.fillStyle = "#ff6b6b"; ctx.fillText("Free ripples: E = mQ", mx(2.0), my(14.5));
+      ctx.fillStyle = "#a8ff80"; ctx.fillText("Bound Q-ball E(Q)", mx(9.5), my(5.2));
+    }
+  }
+  return { draw };
+})();
+
+// =============================================================================================
+// SECTION 5: LIVE 1D BOOSTED COLLISION SANDBOX (BOUNCE / MERGE / ANNIHILATE)
+// =============================================================================================
+const Col5 = (() => {
+  const NX = 420, L = 40.0, DX = L / (NX - 1), DT = DX * 0.55;
+  let r0 = new Float64Array(NX), i0 = new Float64Array(NX);
+  let r1 = new Float64Array(NX), i1 = new Float64Array(NX);
+  let r2 = new Float64Array(NX), i2 = new Float64Array(NX);
+  const W0 = 0.70;
+  let v = 0.45, dThetaPi = 1.0, rightAnti = false, running = true, t = 0;
+
+  const xAt = (k) => (k - (NX - 1) * 0.5) * DX;
+
+  function add1DBall(x0, vel, phase0, qSign) {
+    const gm = 1 / Math.sqrt(1 - vel * vel);
+    const wS = W0 * qSign;
+    for (let k = 1; k < NX - 1; k++) {
+      const x = xAt(k), dx0 = x - x0;
+      // t = -DT
+      {
+        const amp = exact1DProfile(gm * (dx0 + vel * DT), W0);
+        const ang = phase0 + wS * gm * (-DT - vel * dx0);
+        r0[k] += amp * Math.cos(ang); i0[k] += amp * Math.sin(ang);
+      }
+      // t = 0
+      {
+        const amp = exact1DProfile(gm * dx0, W0);
+        const ang = phase0 + wS * gm * (-vel * dx0);
+        r1[k] += amp * Math.cos(ang); i1[k] += amp * Math.sin(ang);
+      }
+    }
+  }
+
+  function reset() {
+    r0.fill(0); i0.fill(0); r1.fill(0); i1.fill(0); t = 0;
+    add1DBall(-9.5, +v, 0.0, +1);
+    add1DBall(+9.5, -v, dThetaPi * Math.PI, rightAnti ? -1 : +1);
+  }
+
+  function step() {
+    const kLap = (DT * DT) / (DX * DX), kPot = DT * DT;
+    for (let k = 1; k < NX - 1; k++) {
+      const cr = r1[k], ci = i1[k];
+      const lapR = r1[k - 1] + r1[k + 1] - 2 * cr;
+      const lapI = i1[k - 1] + i1[k + 1] - 2 * ci;
+      const a2 = cr * cr + ci * ci;
+      const dU = M2 - ALPHA * a2 + BETA * a2 * a2;
+      let nr = 2 * cr - r0[k] + kLap * lapR - kPot * dU * cr;
+      let ni = 2 * ci - i0[k] + kLap * lapI - kPot * dU * ci;
+      const edge = Math.min(k, NX - 1 - k);
+      if (edge < 22) {
+        const s = (22 - edge) / 22, damp = 0.08 * s * s;
+        nr = cr + (nr - cr) * (1 - damp); ni = ci + (ni - ci) * (1 - damp);
+      }
+      r2[k] = nr; i2[k] = ni;
+    }
+    const tr = r0, ti = i0; r0 = r1; i0 = i1; r1 = r2; i1 = i2; r2 = tr; i2 = ti;
+    t += DT;
+  }
+
+  const cv = document.getElementById("cv5-col");
+  const lbl = document.getElementById("lbl5-col");
+
+  function draw() {
+    const { ctx, w, h, dpr } = prepCanvas(cv);
+    ctx.fillStyle = "#04060b"; ctx.fillRect(0, 0, w, h);
+    const midY = h * 0.56, scaleY = h * 0.30;
+    ctx.strokeStyle = "#1c2742"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(w, midY); ctx.stroke();
+
+    // Fill envelope colored by local phase hue!
+    for (let k = 0; k < NX - 1; k++) {
+      const amp = Math.hypot(r1[k], i1[k]);
+      if (amp < 0.015) continue;
+      const x0 = (k / (NX - 1)) * w, x1 = ((k + 1) / (NX - 1)) * w;
+      const hue = Math.atan2(i1[k], r1[k]) * (180 / Math.PI) + 180;
+      ctx.fillStyle = hsvToCss(hue, 0.80, 0.85, 0.42);
+      ctx.fillRect(x0, midY - amp * scaleY, Math.max(1, x1 - x0 + 0.6), amp * scaleY);
+    }
+
+    // Re(psi) showing Lorentz phase stripes
+    ctx.strokeStyle = "rgba(255,255,255,0.72)"; ctx.lineWidth = 1.3 * dpr;
+    ctx.beginPath();
+    for (let k = 0; k < NX; k++) {
+      const px = (k / (NX - 1)) * w, py = midY - r1[k] * scaleY;
+      if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Envelope |psi|
+    ctx.strokeStyle = "#66f2ff"; ctx.lineWidth = 2.0 * dpr;
+    ctx.beginPath();
+    for (let k = 0; k < NX; k++) {
+      const px = (k / (NX - 1)) * w, py = midY - Math.hypot(r1[k], i1[k]) * scaleY;
+      if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Midpoint marker when anti-phase bounce
+    if (!rightAnti && Math.abs(dThetaPi - 1.0) < 0.06) {
+      ctx.strokeStyle = "rgba(255,153,68,0.45)"; ctx.setLineDash([4 * dpr, 4 * dpr]);
+      ctx.beginPath(); ctx.moveTo(w * 0.5, 24 * dpr); ctx.lineTo(w * 0.5, h - 10 * dpr); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    const modeTxt = rightAnti ? "+Q vs −Q annihilation (Q = 0)"
+      : (dThetaPi > 0.75 ? "Opposite phase → nodal wall & elastic bounce"
+        : (dThetaPi < 0.25 ? "In-phase → attractive merger + radiated ripples" : "Intermediate phase → asymmetric charge transfer"));
+    lbl.innerHTML = `<b>t = ${t.toFixed(1)}</b> · ${modeTxt}`;
+  }
+
+  const slV = document.getElementById("c5-v"), outV = document.getElementById("c5-v-out");
+  const slD = document.getElementById("c5-dth"), outD = document.getElementById("c5-dth-out");
+  const antiBtn = document.getElementById("c5-anti");
+  const playBtn = document.getElementById("c5-play");
+  slV.addEventListener("input", () => { v = parseFloat(slV.value); outV.textContent = v.toFixed(2); reset(); });
+  slD.addEventListener("input", () => { dThetaPi = parseFloat(slD.value); outD.textContent = dThetaPi.toFixed(2) + "π"; reset(); });
+  antiBtn.addEventListener("click", () => {
+    rightAnti = !rightAnti;
+    antiBtn.textContent = rightAnti ? "Right ball: −Q (anti)" : "Right ball: +Q";
+    antiBtn.classList.toggle("on", rightAnti);
+    reset();
+  });
+  playBtn.addEventListener("click", () => { running = !running; playBtn.textContent = running ? "Pause" : "Play"; });
+  document.getElementById("c5-reset").addEventListener("click", reset);
+
+  reset();
+  return { tick() { if (running) { step(); step(); step(); } draw(); } };
+})();
+
+// =============================================================================================
+// Main animation loop & resize
+// =============================================================================================
+function redrawStatic() { Force2.draw(); Energy4.draw(); }
+window.addEventListener("resize", redrawStatic);
+redrawStatic();
+
+function frame() {
+  Lab1.tick();
+  Hill3.draw();
+  Col5.tick();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
