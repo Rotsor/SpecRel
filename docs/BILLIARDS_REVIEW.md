@@ -84,8 +84,31 @@ momentum ones in the 2D demo, and assertions in Rust.
 
 ## Beyond this model
 
-The remaining artifacts, overlap and the instant velocity switch once the light front has
-crossed, are intrinsic to a rigid-until-informed body. Removing them means modelling each puck as
-a relativistic elastic continuum (or a particle mesh with retarded, ≤ c interactions): causal and
-locally conserving by construction, at the cost of vibrating pucks and slightly inelastic
-collisions, which is the physically correct outcome.
+The remaining artifacts—overlap, the instant velocity switch once the light front has crossed,
+and the boost-charge ($K$) gap—are intrinsic to a rigid-until-informed body. Removing them
+without compromising conservation or causality rules out several tempting dead ends:
+
+- **Naive retarded springs / delay-ODE particle meshes (rejected):** A purely retarded spring
+  introduces negative damping ($F \approx -2kq + k\tau\dot{q}$), creating kinetic energy out of
+  thin air and breaking $(E, \mathbf{P}, \mathbf{L}, \mathbf{K})$ conservation.
+- **On-shell carrier-photon exchange between point pucks (rejected):** Emitting a real carrier
+  before receiving one forces a puck to burn its own rest mass ($M'^2 = M^2 + 2 P\cdot q < M^2$).
+  Any asymmetric, dodged, or multi-body collision turns inert pucks into photon rockets and
+  radiation-bath entropy horrors.
+- **2D fixed-grid $c = 1$ field PDEs (causality wall):** By CFL, any 2D explicit stencil
+  containing the circular $c\Delta t$ light cone must have vertices strictly outside it, leaking
+  precursors past $c$.
+
+Two genuinely clean paths remain (detailed in [`DYNAMIC_MODE_PLAN.md`](DYNAMIC_MODE_PLAN.md)
+§5.5 and §5.10):
+
+1. **1D variational elastic rods / tethers:** Discretize Carter's Poincaré-invariant elastic
+   string action on staggered timelike spacetime diamonds ($\lambda\Delta s \le \Delta\tau \le
+   \lambda\Delta s / c_L$). Exact $(E, \mathbf{P}, \mathbf{L}, \mathbf{K})$ via Discrete
+   Noether, zero-slack causality, and exact 0D endpoint contacts for a 1D Newton's cradle.
+2. **Relativistic Pool (2+1D Q-ball field in a $c_m < c$ pool medium, [`pool2d/index.html`](../pool2d/index.html)):**
+   Putting the table inside a literal medium with wave speed $c_m < \sqrt{2/3}\,c$ on a
+   hexagonal grid ($h = c\Delta t$) fits the physical wave cone strictly inside a vacuum-causal
+   stencil—yielding bit-exact zero-slack causality w.r.t. vacuum $c = 1$, exact $U(1)$ charge
+   conservation, symplectic energy conservation with zero entropy horrors, phase-controlled
+   bounce vs. merge, and relativistic Cherenkov ship wakes.

@@ -119,6 +119,14 @@ On touch screens, the **Thrust** and **Teleport** button rows under the viewport
 
 [`billiards2d/index.html`](billiards2d/index.html) is a standalone, dependency-free JavaScript page (no WASM, no build step: just open it) that runs the same causal collision model in 2D, top-down in the centre-of-momentum frame: offset two-ball hits, Newton's cradle, a billiard break, a converging ring and a periodic relativistic gas. It tracks the energy split (rest mass, heat as rest-mass gain, kinetic, impulses in transit) and total 4-momentum live, conserved to rounding error.
 
+### Companion 2D demo: relativistic strings
+
+[`strings2d/index.html`](strings2d/index.html) is another standalone page, exploring Nambu–Goto strings and point masses as dynamical primitives that need no rigid bodies. A string is stored as its two travelling waves and evaluated exactly at any time; only beads on its ends are time-stepped. Scenarios: a breathing loop, released polygons, a plucked string, free ends, spinning rods and cusped loops, a boosted loop beside its resting twin, a two-bead dumbbell you can kick, and loops that reconnect where they touch.
+
+### Companion 2D demo: relativistic pool
+
+[`pool2d/index.html`](pool2d/index.html) puts the billiard table inside a physical 2+1D pool medium whose wave speed ($c_m = 0.72c$) sits strictly below vacuum $c = 1$ on a hexagonal lattice ($h = c\Delta t$). That fits the physical wave cone inside a vacuum-causal stencil, giving bit-exact zero-slack causality w.r.t. $c = 1$, machine-precision $U(1)$ charge conservation, and bounded symplectic energy with no entropy horrors. Scenarios: out-of-phase elastic bounce, in-phase sticky merger, a time-dilation phase gate (launch speed flips merge vs. bounce), a relativistic pool break, a vacuum ship dragging a Cherenkov bow wave ($v = 0.90c > c_m$), a live zero-slack causality shadow probe, and Q-ball / anti-Q-ball annihilation.
+
 ---
 
 ## Controls

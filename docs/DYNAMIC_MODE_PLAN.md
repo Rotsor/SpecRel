@@ -250,36 +250,125 @@ position and apply bounded proper acceleration toward it. They swarm around wher
   uniformly moving charge's field point at its *present* position. Fly inertially and they
   intercept you; swerve and they all overshoot together.
 
-### 5.5 Jelly (retarded-spring soft bodies)
-A lattice of beads joined by springs, where each bead feels its neighbours at their
-**retarded** positions, projected into the bead's rest frame. The spring "sound speed" is
-tunable from 0.2c to c, never above. The skin uses `build_deforming_tube`.
-* **Ram a jelly cube:** a compression wave crosses it, and the far face doesn't budge until
-  the wave arrives.
-* **Tow one with a tether:** over-accelerate and it stretches; past a strain limit, bonds
-  break and **fracture propagates at ≤ sound speed**.
-* **Born rigidity is the limiting behaviour:** a slowly towed jelly reproduces the front/rear
-  clock offsets that the rigid builder hard-codes today.
+### 5.5 Variational elastic tethers & 1D elastic rods (replacing retarded springs)
+> **Design change (rejected approach):** An earlier revision of this plan proposed "Jelly" built
+> from beads joined by *retarded springs* (a delay ODE where each bead feels its neighbours at
+> their retarded positions). That approach is **rejected**: a purely retarded spring produces
+> negative damping ($F \approx -2kq + k\tau\dot{q}$), pumping kinetic energy out of nowhere and
+> violating $(E, \mathbf{P}, \mathbf{L}, \mathbf{K})$ conservation (Currie–Jordan–Sudarshan
+> no-interaction theorem). Ad-hoc damping does not fix conservation or Lorentz covariance.
 
-### 5.6 Light-speed strings
-Transverse waves travel at exactly `c` in the string's rest frame. A discretised 1D wave
-equation with leapfrog at Courant number 1 is *exact*, so pulses really ride the light cone.
-Anchor strings between pillars and pluck them with the ship or a puck. A "harp" of strings at
-different velocities shows how wave speed transforms.
+To model a material tether that **transmits longitudinal tugs** and **snaps under strain** (as
+needed for Bell's spaceship paradox) without sacrificing conservation or causality, discretize
+the manifestly Poincaré-invariant action of **Carter's relativistic elastic string**:
+
+$$S = -\int d\tau\, ds \; e(\lambda)\sqrt{-\dot{X}^\mu \dot{X}_\mu}, \qquad \lambda = \sqrt{X'^2 + (X'\cdot u)^2}$$
+
+where $s$ labels material elements, $e(\lambda)$ is rest energy per unit unstretched length
+($e(\lambda) = \mu\lambda$ recovers Nambu–Goto), tension is $T = de/d\lambda$, and rest energy
+density is $\rho = e/\lambda$. The two local wave speeds are $c_T = \sqrt{T/\rho}$ and
+$c_L = \sqrt{\frac{\lambda\, dT/d\lambda}{\rho - T}}$.
+
+* **Discrete variational (multisymplectic) diamond mesh:** Discretize $S$ on a staggered
+  checkerboard of spacetime diamonds in $(s, \tau)$, writing each diamond's discrete Lagrangian
+  purely in Minkowski dot products of its 4 corner events.
+  * **Exact conservation:** By Discrete Noether's Theorem, $E$, $\mathbf{P}$, $\mathbf{L}$, and
+    boost charge $\mathbf{K} = t\mathbf{P} - E\mathbf{X}_{\text{cm}}$ are conserved to machine
+    precision across every Cauchy slice, with symplectic bounded energy (zero anti-damping).
+  * **Zero-slack causality + CFL stability:** Each new apex $(i, k+1)$ depends only on its 3
+    past neighbours via a tiny local 3–4 variable Newton solve. Keeping $c_L < 1$ and
+    $\lambda\,\Delta s \le \Delta\tau \le \lambda\,\Delta s / c_L$ makes every diamond edge
+    strictly timelike (zero-slack causality in every frame) while keeping characteristics inside
+    the diamond. The mesh advances diamond-by-diamond right up to the multiplayer frontier.
+  * **Causal breaking:** When a diamond's proper stretch exceeds $\lambda_{\max}$ (safely below
+    where $c_L \to 1$ or $\lambda\Delta s \to \Delta\tau$), stop emitting diamonds across that
+    bond; the two halves separate carrying exact conserved canonical 4-momentum, and the slack
+    wave travels to the ends at $c_L$.
+* **1D elastic rods (exact Newton's cradle):** Two 1D variational elastic rods colliding along a
+  track meet only at their 0D endpoint beads—a single zero-distance spacetime event $E_c$—so
+  head-on elastic collisions conserve $(E, P, L, K)$ to machine precision with real compression
+  waves and zero overlap. (By contrast, colliding 2D/3D discrete meshes at arbitrary impact
+  parameters requires dynamic topological remeshing right at $E_c$; for 2D/3D elastic-ish
+  collisions, see §5.10 below.)
+
+### 5.6 Nambu–Goto strings (light-speed "flux strings")
+Prototyped in [`strings2d/index.html`](../strings2d/index.html). Here $T = \mu = \rho$, so
+transverse waves travel at **exactly $c$** and free motion is the exact sum of two travelling
+waves $x(\sigma, t) = \frac{1}{2}[a(t+\sigma) + b(t-\sigma)]$ with exact $(E, \mathbf{P},
+\mathbf{L}, \mathbf{K})$ conservation.
+* **Important distinction from §5.5:** Because tension is constant and boost-invariant along the
+  string, a Nambu–Goto string has **no rest length** and **no longitudinal pull**—pulling
+  straight away along the string simply creates more string from your thruster's work ($dE =
+  \mu\,dL$) and never snaps from strain.
+* **Interactions:** Transverse whips (kinks at $c$), cusps, local reconnection/partner-swapping
+  when two strings cross, or local cutting by a puck/laser event. Anchor strings between pillars
+  or connect ships as a constant-tension "flux tether" for sideways-whip and string-slicing
+  multiplayer play.
 
 ### 5.7 Mirrors and light pulses
 Movable mirrors reflect flash pulses, with null worldlines computed exactly. Build an
 interactive light clock: nudge one mirror and watch the period change. Push a mirror into a
-pulse to see a Doppler-shifted (recoloured) reflection.
+pulse to see a Doppler-shifted (recoloured) reflection and radiation-pressure 4-momentum recoil.
+In multiplayer, ships with reflective shields can play **relativistic photon pong** or bounce a
+beam off a teammate's oncoming ship to Doppler-shift it into a frequency-tuned target's band.
 
-### 5.8 Wingmen (Bell's spaceships, interactive)
-A second ship executes **your thrust commands as received by radio**, with a fragile string
-between you. Switch to "pre-programmed identical lab-frame thrust" and the string snaps:
-Bell's paradox, played rather than watched.
+### 5.8 Wingmen / Two-Player "Bell's Tow" (Bell's spaceships, interactive)
+Connect two ships (solo wingman obeying radio-delayed thrust, or two multiplayer ships) with a
+**variational elastic tether (§5.5)**—*not* a Nambu–Goto string. Accelerate identically in the
+lab frame and the tether's proper length grows until a bond exceeds $\lambda_{\max}$ and snaps;
+to tow without snapping, the lead ship must ease off relative to the trail ship to approximate
+Born rigidity.
 
-### 5.9 Charges (stretch goal)
-Particles interacting through a bounded, retarded (Liénard–Wiechert-like) force. Integration
-is a delay ODE, and the retarded lookup from §2.3 does all the work.
+### 5.9 Charges — REJECTED as delay ODE (use local field only)
+> **Status: rejected / dubious as originally written.** Purely retarded Liénard–Wiechert forces
+> between point particles (a delay ODE without dynamical field degrees of freedom) suffer from
+> the same conservation breakdown and anti-damping/runaway pathologies as retarded springs; adding
+> point-particle Abraham–Lorentz–Dirac radiation reaction introduces pre-acceleration and
+> runaway solutions. Similarly, faking repulsion with **on-shell carrier-photon emission**
+> forces particles to burn their own rest mass ($M'^2 = M^2 + 2 P \cdot q < M^2$), turning
+> asymmetric or interrupted collisions into photon rockets and radiation-bath entropy horrors.
+> If electromagnetic interactions are ever built, they must evolve a **local dynamical field**
+> on a grid (using the $c_m < c$ causality trick in §5.10 or a 1D Courant-1 lattice).
+
+### 5.10 Relativistic Pool (2+1D Q-Ball Field in a $c_m < c$ Pool Medium)
+A literal "pool" on the billiard table—a 2+1D local complex scalar field $\psi = \psi_1 +
+i\psi_2$ with its own medium wave speed $c_m < c$ (prototyped in
+[`pool2d/index.html`](../pool2d/index.html))—resolves the 2D relativistic billiards impasse
+without rigid-body hacks, retarded-force energy blowups, or on-shell carrier entropy horrors:
+
+* **Zero-slack causality via $c_m < c$ on a hexagonal grid:** For a $c = 1$ wave equation on any
+  2D fixed explicit grid, CFL requires the stencil polygon to contain the circular light cone of
+  radius $c\Delta t$, which forces stencil vertices strictly outside the light cone. Lowering
+  the medium's wave speed below $c$ shrinks the physical domain of dependence ($c_m \Delta t$)
+  so it fits **inside** a stencil whose neighbours lie strictly on/inside the vacuum light cone
+  ($h = c\Delta t$):
+  * On a **7-point hexagonal (triangular) grid** with spacing $h = c\Delta t$, every neighbour
+    is at exact distance $c\Delta t$ (**bit-exact zero-slack causality** w.r.t. vacuum $c = 1$,
+    advancing cell-by-cell right up to the multiplayer frontier $I^+(O_1) \cup I^+(O_2)$), CFL
+    allows **$c_m \le \sqrt{2/3}\,c \approx 0.816\,c$** (use e.g. $c_m = 0.75\,c$), and 6-fold
+    symmetry gives $O(h^4)$ rotational isotropy.
+* **Exact charge, symplectic energy, zero entropy horrors:** Evolving
+  $\frac{1}{c_m^2}\partial_t^2\psi - \nabla^2\psi + V'(|\psi|^2)\psi = 0$ with a Q-ball
+  potential ($V = m^2|\psi|^2 - \alpha|\psi|^4 + \beta|\psi|^6$) and symplectic leapfrog gives
+  bounded energy with **zero secular drift** and **machine-precision $U(1)$ charge conservation**
+  ($Q = \sum \operatorname{Im}(\psi_n^* \psi_{n+1})$), keeping lumps intact. Momentum $\mathbf{P}$
+  and angular momentum $L_z$ are conserved to grid accuracy ($O(h^2)$–$O(h^4)$). Because the pool
+  medium is bolted to the table, vacuum boost invariance is honestly broken by the pool's rest
+  frame while ships, flashes, shadows, and 4D camera rays still obey full vacuum SR at $c = 1$.
+* **Phase-controlled collisions & time dilation:** Each Q-ball's internal $U(1)$ phase rotates
+  in its own proper time ($\psi \sim f(r) e^{i\omega\tau}$). Opposite-phase balls ($\Delta\theta
+  \approx \pi$) **bounce elastically**; in-phase balls ($\Delta\theta \approx 0$) **merge
+  stickily**; and because moving faster dilates $\omega\tau$, a player's launch speed directly
+  changes whether a shot arrives in-phase or out-of-phase.
+* **Cherenkov / Mach wakes:** A vacuum ship (flying at $c_m < v < c$, e.g. $0.90c$ over a
+  $0.75c$ pool) stays strictly subluminal yet drags a real Cherenkov bow wave ($\sin\theta =
+  c_m / v$) across the pool that causally shoves Q-balls aside.
+* **4D rendering plan (zero BVH rebuilds):** Never clip tiny field tails in physics (keep the
+  full $128^2$–$192^2$ grid alive so conservation stays exact). For rendering in `SpecRel 4D`,
+  keep the table as static geometry, upload each finalized time slice into a **3D GPU
+  ring-buffer texture `(x, z, t)`** (~16–32 MB), and heightfield-raymarch / shade the glowing
+  Q-ball domes, phase rings, and Cherenkov wakes directly in `render.wgsl` at the ray's hit
+  event $(t, x, z)$.
 
 ---
 
@@ -323,8 +412,8 @@ All 26 letters are taken, so the new actions use non-letter keys. They must be w
 | 6 | **Relativistic billiards**: rack of pucks + spores | 4-momentum conservation, mass from KE, time dilation, getting rammed | 3–4 |
 | 7 | **Causal dominoes**: relay lattice + moving relay sheet | light cones drawn in space, causal-order invariance | 5 |
 | 8 | **Moth swarm**: dumb and smart moths | retardation, "field points at present position" | 6 |
-| 9 | **Jelly yard**: jelly cubes, a long rod, tow tether | sound-speed propagation, no rigid bodies, fracture | 8 |
-| 0 | **Light harp**: light-speed strings | waves riding the light cone | 8 |
+| 9 | **Relativistic pool**: 2+1D hex-grid Q-ball field ($c_m < c$) | exact zero-slack causal solitons, phase bounce vs. merge, Cherenkov ship wakes | 8 |
+| 0 | **Strings & tethers**: Nambu–Goto flux strings + variational elastic tether / 1D rods | light-speed whips & reconnection vs. longitudinal sound waves, Bell's paradox snapping | 8 |
 
 ---
 
@@ -521,15 +610,28 @@ inset is drawn in `hud.rs` for both native and web.
 Only if phase 3–6 measurements show the 10 Hz full rebuild is too slow on web or causes
 visible stale tips in Frontier view. Static scenes must stay pixel-identical.
 
-### Phase 8 — Soft bodies: jelly (scene 9) and strings (scene 0)
-* **Reuse from the draft:** `DeformStep`, `build_deforming_tube`, `build_deforming_cap`
-  (fix the timelike guard); materials 10, 15.
-* **Tests:** the jelly's far face starts moving no earlier than `L / c_sound` after contact,
-  and never before `L/c`; string pulse arrival = `L/c` to step precision.
+### Phase 8 — Local continua: Relativistic Pool (scene 9) and Strings/Tethers (scene 0)
+* **Relativistic Pool (scene 9, §5.10):** Hex-grid 2+1D complex Q-ball field ($h = c\Delta t$,
+  $c_m = 0.75\,c \le \sqrt{2/3}\,c$), advanced cell-by-cell up to the union-of-cones frontier;
+  rendered via a 3D `(x, z, t)` GPU ring-buffer texture sampled on the table slab in
+  `render.wgsl` (no per-step BVH rebuilds).
+* **Strings & Tethers (scene 0, §5.5–§5.6):**
+  * **Nambu–Goto strings** (ported from `strings2d/index.html`) for exact $c$ transverse waves
+    and reconnection.
+  * **1D variational elastic tethers & rods** (staggered timelike spacetime diamonds) for
+    longitudinal tugs, exact 1D Newton's cradle, and Bell's-paradox snapping.
+* **Tests:**
+  * **Pool:** zero-slack causality across the hex grid (bit-identical outside $I^+(O)$), exact
+    $U(1)$ charge conservation to $10^{-14}$, bounded symplectic energy with zero secular drift,
+    and Cherenkov wake angle $\sin\theta = c_m / v$.
+  * **Variational tether / rods:** $(E, \mathbf{P}, \mathbf{L}, \mathbf{K})$ conserved to
+    $10^{-12}$, far end reacts no earlier than $L / c_L$ (and never before $L/c$), clean
+    breaking at $\lambda_{\max}$ conserving 4-momentum.
+  * **Nambu–Goto strings:** transverse pulse arrival $= L/c$ to step precision.
 
 ### Phase 9 — Rewind, branching, ghost timelines, drone camera
 
-### Phase 10 — Stretch: mirrors, wingmen/Bell, charges
+### Phase 10 — Stretch: mirrors / photon pong, two-player Bell's Tow, local-field EM (not delay ODE)
 
 ### Draft code not carried forward
 * The `DemoScene` variants, titles and descriptions for all five dynamic scenes, added in
@@ -550,9 +652,11 @@ visible stale tips in Frontier view. Static scenes must stay pixel-identical.
 * **Monotone frontier:** no step is ever finalized inside `I⁺(O)`; `decided_at` is
   non-decreasing along each history.
 * **Collisions:** total 4-momentum conserved to 1e-9 (f64), elastic and inelastic.
-* **Strings:** pulse arrival times equal `L/c` to step precision.
-* **Jelly:** the far face starts moving no earlier than `L / c_sound` after contact, and never
-  before `L/c`.
+* **Strings & tethers:** Nambu–Goto pulse arrival times equal `L/c` to step precision;
+  variational elastic tethers conserve $(E, \mathbf{P}, \mathbf{L}, \mathbf{K})$ to $10^{-12}$
+  and never transmit disturbances faster than $c_L < c$.
+* **Relativistic pool:** zero-slack causality on the hex grid ($h = c\Delta t$, $c_m < \sqrt{2/3}c$),
+  exact $U(1)$ charge conservation ($10^{-14}$), and zero secular energy drift.
 * **Spores:** decay lab time = `γ·T`.
 * **Rendering:** GPU-vs-CPU diffs extended to each new view/mode and to a dynamic snapshot;
   static scenes unchanged pixel-for-pixel through every phase.
@@ -562,14 +666,17 @@ visible stale tips in Frontier view. Static scenes must stay pixel-identical.
 ## 10. Open questions / risks
 
 * **Wasm rebuild budget:** `Bvh4D::build` is single-threaded on the web. If a 10 Hz rebuild
-  of a busy dynamic scene costs more than a few ms, phase 7 moves earlier.
-* **Prism quality under large deformation:** very stretched jelly may produce slivers; it may
-  need adaptive time steps or a remesh rule on fracture.
+  of a busy dynamic scene costs more than a few ms, phase 7 moves earlier. (Note: the
+  Relativistic Pool uses a 3D GPU ring-buffer texture instead of BVH rebuilds.)
+* **Variational tether Newton solve & gauge:** Each spacetime diamond needs a small 3–4
+  variable Newton solve and a breaking threshold $\lambda_{\max}$ strict enough to keep
+  $\lambda\,\Delta s \le \Delta\tau$ and $c_L < c$ everywhere.
+* **Pool radiation / persistent ripples:** High-speed Q-ball collisions shed real waves that
+  persist in a closed reflective pool; decide per-scenario between fully conservative walls and
+  gentle absorbing beaches at the rails.
 * **Frontier jitter:** the frontier moves continuously but bodies step discretely; the
   Frontier view relies on the `δ` offset (or interpolated tip caps) to avoid flicker.
 * **Scheduler starvation:** a chain of contacting bodies near the ship gates each other; keep
   the neighbour rule conservative but local.
-* **Retarded springs aren't instantaneously momentum-conserving** (the "springs" carry
-  momentum in transit). This is physically fine, but bodies can drift; light damping may help.
 * **Units.** The README mixes "m" and "light-seconds" (c = 1); pin this down before tuning
   sound speeds and accelerations.

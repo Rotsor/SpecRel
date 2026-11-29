@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Relativistic Pool — 2+1D Hex-Grid Q-Balls</title>
+<style>
+  :root {
+    --bg: #070a12; --panel: #101626; --panel2: #0c1120; --border: #23304d; --text: #e4ecff;
+    --muted: #8fa3c7; --accent: #ff9944; --cyan: #66f2ff; --green: #a8ff80; --violet: #c49bff;
+    --red: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; }
+  body { display: flex; flex-direction: column; min-height: 100vh; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 10px 16px 6px; }
+  header h1 { margin: 0; font-size: 15px; color: var(--accent); letter-spacing: .4px; }
+  header .sub { color: var(--muted); font-size: 12px; }
+  header a { color: var(--cyan); font-size: 12px; margin-left: auto; }
+  main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 10px; padding: 0 16px 16px; }
+  @media (max-width: 920px) { main { grid-template-columns: minmax(0, 1fr); } }
+  .view { position: sticky; top: 8px; height: calc(100vh - 60px); min-height: 360px; background: #04060b;
+    border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  @media (max-width: 920px) { .view { position: relative; top: 0; height: 60vh; } }
+  #stage { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
+  .overlay { position: absolute; left: 10px; top: 8px; pointer-events: none; color: var(--muted); font-size: 12px;
+    text-shadow: 0 0 5px #000, 0 0 2px #000; white-space: pre; }
+  .overlay b { color: var(--text); font-weight: 600; }
+  .hint { position: absolute; left: 10px; bottom: 8px; pointer-events: none; color: var(--muted); font-size: 11px;
+    text-shadow: 0 0 4px #000; }
+  aside { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  section { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 10px; }
+  section h2 { margin: 0 0 8px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; font-weight: 600; }
+  select, button { background: var(--panel2); color: var(--text); border: 1px solid var(--border); border-radius: 4px;
+    font: inherit; padding: 5px 9px; cursor: pointer; }
+  button:hover, select:hover { border-color: #3b5284; }
+  button.on { border-color: var(--cyan); background: #18284a; color: var(--cyan); }
+  select { width: 100%; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .param { display: grid; grid-template-columns: 132px 1fr 56px; gap: 6px; align-items: center; margin-top: 6px; }
+  .param label { color: var(--muted); font-size: 12px; }
+  .param output { text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .param input[type=range] { width: 100%; accent-color: var(--cyan); }
+  .check { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 12px; margin-top: 6px; }
+  .check input { accent-color: var(--cyan); }
+  .desc { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
+  table.num { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+  table.num td { padding: 1px 0; }
+  table.num td:first-child { color: var(--muted); }
+  table.num td:last-child { text-align: right; }
+  table.num tr.sep td { border-top: 1px solid var(--border); padding-top: 4px; }
+  table.num tr.total td { border-top: 1px solid var(--border); color: var(--text); padding-top: 3px; }
+  .sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  canvas.chart { width: 100%; height: 96px; display: block; margin-top: 6px; }
+  .readout { white-space: pre-wrap; font-size: 12px; color: var(--text); }
+  .readout .dim { color: var(--muted); }
+  .good { color: var(--green); } .warn { color: var(--accent); } .bad { color: var(--red); }
+  details { color: var(--muted); font-size: 12px; }
+  details summary { cursor: pointer; color: var(--text); }
+  details p { margin: 6px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>RELATIVISTIC POOL</h1>
+  <span class="sub">2+1D hex-grid Q-balls · vacuum c = 1 · pool wave speed c<sub>m</sub> = 0.72c &lt; &radic;(2/3)c · h = c&Delta;t</span>
+  <a href="../web/">SpecRel 4D &rarr;</a>
+</header>
+<main>
+  <div class="view">
+    <canvas id="stage"></canvas>
+    <div class="overlay" id="hud"></div>
+    <div class="hint" id="hint">Drag to launch a Q-ball · Shift+Click to poke a zero-slack causality test</div>
+  </div>
+  <aside>
+    <section>
+      <h2>Scenario</h2>
+      <select id="scenario"></select>
+      <div id="params"></div>
+      <p class="desc" id="scenario-desc"></p>
+    </section>
+    <section>
+      <h2>Playback &amp; View</h2>
+      <div class="row">
+        <button id="play">Pause</button>
+        <button id="step">Step</button>
+        <button id="reset">Restart</button>
+        <button id="poke" title="Fork a shadow grid with a delta-poke at the pool centre and compare bit-for-bit">Causality poke</button>
+      </div>
+      <div class="param">
+        <label for="speed">Steps / frame</label>
+        <input type="range" id="speed" min="1" max="8" step="1" value="2" />
+        <output id="speed-out">2</output>
+      </div>
+      <div class="param">
+        <label for="viewmode">Field view</label>
+        <select id="viewmode" style="grid-column: 2 / 4">
+          <option value="clean">Clean balls (no phase)</option>
+          <option value="subtle">Clean balls + subtle phase tint</option>
+          <option value="phase">Full phase rainbow (Q-ball clocks)</option>
+          <option value="energy">Energy density H</option>
+          <option value="charge">U(1) charge density (+Q cyan / -Q magenta)</option>
+        </select>
+      </div>
+      <div class="param">
+        <label for="launch-phase">Drag launch</label>
+        <select id="launch-phase" style="grid-column: 2 / 4">
+          <option value="0">+Q ball (phase 0)</option>
+          <option value="pi">+Q ball (phase &pi;, bounces off phase 0)</option>
+          <option value="half">+Q ball (phase &pi;/2)</option>
+          <option value="anti">&minus;Q anti-ball (annihilates +Q)</option>
+        </select>
+      </div>
+      <label class="check"><input type="checkbox" id="absorbing" /> Absorbing beach at rails (drains ripples; breaks wall energy conservation)</label>
+      <label class="check"><input type="checkbox" id="show-cones" checked /> Show vacuum light cone (c) &amp; pool cone (c<sub>m</sub>) / Mach wake</label>
+    </section>
+    <section>
+      <h2>Conservation</h2>
+      <table class="num" id="cons"></table>
+      <canvas class="chart" id="chart-e"></canvas>
+    </section>
+    <section>
+      <h2>Scenario readout</h2>
+      <div class="readout" id="readout"></div>
+    </section>
+    <section>
+      <details>
+        <summary>How the hex-grid relativistic pool works</summary>
+        <p><b>Why a literal pool?</b> On any 2D fixed explicit grid, CFL stability for a <i>c</i> = 1 wave equation requires the stencil polygon to contain the circular light cone of radius <i>c&Delta;t</i>, which forces stencil vertices strictly outside the light cone (leaking precursors faster than <i>c</i>). Putting the billiard table inside a physical medium with wave speed <i>c<sub>m</sub></i> &lt; <i>c</i> shrinks the physical cone so it fits inside a vacuum-causal stencil.</p>
+        <p><b>Hexagonal lattice with zero-slack causality:</b> Every cell has 6 neighbours at exact distance <i>h</i> = <i>c&Delta;t</i> (= 0.30). Because no stencil link exceeds <i>c&Delta;t</i>, a perturbation at event <i>E</i><sub>0</sub> has literally <b>zero</b> floating-point effect outside the vacuum light cone <i>r</i> = <i>c</i>(<i>t</i> &minus; <i>t</i><sub>0</sub>). On a hex grid, leapfrog is CFL-stable up to <i>c<sub>m</sub></i> &le; &radic;(2/3)<i>c</i> &approx; 0.816<i>c</i> (we use 0.72<i>c</i>) and has <i>O</i>(<i>h</i><sup>4</sup>) rotational isotropy.</p>
+        <p><b>Q-ball solitons:</b> The pool holds a complex scalar field &psi; obeying &part;<sub><i>t</i></sub><sup>2</sup>&psi; = <i>c<sub>m</sub></i><sup>2</sup>[&nabla;<sup>2</sup>&psi; &minus; (<i>m</i><sup>2</sup> &minus; &alpha;|&psi;|<sup>2</sup> + &beta;|&psi;|<sup>4</sup>)&psi;] with <i>m</i> = 1, &alpha; = 2, &beta; = 1. Exact radial profiles <i>f</i>(<i>r</i>)<i>e</i><sup><i>i&omega;t</i></sup> (&omega; = 0.70<i>c<sub>m</sub></i>) are solved by RK4 shooting and medium-Lorentz-boosted to velocity <b>v</b> (|<b>v</b>| &lt; <i>c<sub>m</sub></i>). Symplectic leapfrog conserves <i>U</i>(1) charge <i>Q</i> to ~10<sup>&minus;15</sup> and keeps total energy <i>E</i> bounded with zero secular drift (no entropy horrors).</p>
+        <p><b>Phase collisions &amp; Cherenkov wakes:</b> Opposite-phase Q-balls (&Delta;&theta; &approx; &pi;) repel and bounce elastically; in-phase Q-balls (&Delta;&theta; &approx; 0) attract and merge stickily. Because internal phase ticks in proper time, launch speed dilates phase and can flip a merger into a bounce. Meanwhile, a vacuum ship flying at <i>c<sub>m</sub></i> &lt; <i>v</i> &lt; <i>c</i> stays strictly subluminal yet drags a real Cherenkov bow wave at sin&theta; = <i>c<sub>m</sub></i>/<i>v</i>.</p>
+      </details>
+    </section>
+  </aside>
+</main>
+<script>
+"use strict";
+
+// ---------------------------------------------------------------------------------------------
+// Physics core (no DOM).
+// Vacuum c = 1; hexagonal (triangular) lattice spacing H = DT => strict zero-slack causality.
+// Pool wave speed CM = 0.72 < sqrt(2/3) ~= 0.8165 (CFL-stable with nonlinear headroom).
+// Complex scalar field psi = r + i*im obeying:
+//   d^2 psi / dt^2 = CM^2 * (lap_hex(psi) - (M2 - ALPHA*|psi|^2 + BETA*|psi|^4 + Vship)*psi)
+// ---------------------------------------------------------------------------------------------
+
+const H = 0.30;
+const DT = H;                  // c = 1 => h = c * DT
+const CM = 0.72;               // pool medium wave speed (< sqrt(2/3) c)
+const M2 = 1.0;
+const ALPHA = 2.0;
+const BETA = 1.0;
+const OMEGA_TILDE = 0.70;      // inside Q-ball window (0.5, 1.0)
+const OMEGA = CM * OMEGA_TILDE;
+
+const NX = 260;
+const NY = 224;
+const N = NX * NY;
+const SQRT3_2 = Math.sqrt(3) * 0.5;
+const A_CELL = SQRT3_2 * H * H;
+const WORLD_W = (NX - 0.5) * H;
+const WORLD_H = (NY - 1) * SQRT3_2 * H;
+const CX = WORLD_W * 0.5;
+const CY = WORLD_H * 0.5;
+
+function cellX(i, j) { return (i + 0.5 * (j & 1)) * H; }
+function cellY(j) { return j * SQRT3_2 * H; }
+
+// Exact radial Q-ball profile f'' + (1/r)f' = ((M2 - omega_tilde^2) - ALPHA f^2 + BETA f^4) f
+function solveQBallProfile(omegaTilde = OMEGA_TILDE, rMax = 22.0, dr = 0.005) {
+  const n = Math.ceil(rMax / dr);
+  const k2 = M2 - omegaTilde * omegaTilde;
+  const rhs = (r, fv, fpv) => {
+    const f2 = fv * fv;
+    const dV = (k2 - ALPHA * f2 + BETA * f2 * f2) * fv;
+    return r < 1e-9 ? 0.5 * dV : dV - fpv / r;
+  };
+  function shoot(f0) {
+    let f = f0, fp = 0.0;
+    for (let i = 0; i < n; i++) {
+      const r = i * dr;
+      const k1f = fp, k1p = rhs(r, f, fp);
+      const k2f = fp + 0.5 * dr * k1p, k2p = rhs(r + 0.5 * dr, f + 0.5 * dr * k1f, k2f);
+      const k3f = fp + 0.5 * dr * k2p, k3p = rhs(r + 0.5 * dr, f + 0.5 * dr * k2f, k3f);
+      const k4f = fp + dr * k3p, k4p = rhs(r + dr, f + dr * k3f, k4f);
+      f += (dr / 6) * (k1f + 2 * k2f + 2 * k3f + k4f);
+      fp += (dr / 6) * (k1p + 2 * k2p + 2 * k3p + k4p);
+      if (f < 0) return -1;
+      if (fp > 0 && r > 0.5) return +1;
+    }
+    return fp > 0 ? +1 : -1;
+  }
+  const disc = Math.sqrt(Math.max(0, ALPHA * ALPHA - 4 * BETA * k2));
+  let lo = Math.sqrt((ALPHA - disc) / (2 * BETA)) + 1e-5;
+  let hi = Math.sqrt((ALPHA + disc) / (2 * BETA)) - 1e-6;
+  for (let iter = 0; iter < 60; iter++) {
+    const mid = 0.5 * (lo + hi);
+    if (shoot(mid) > 0) lo = mid; else hi = mid;
+  }
+  const f0 = 0.5 * (lo + hi);
+  const prof = new Float64Array(n + 1);
+  let f = f0, fp = 0.0;
+  prof[0] = f0;
+  let decayMode = false;
+  const kappa = Math.sqrt(k2);
+  for (let i = 0; i < n; i++) {
+    const r = i * dr;
+    if (!decayMode) {
+      const k1f = fp, k1p = rhs(r, f, fp);
+      const k2f = fp + 0.5 * dr * k1p, k2p = rhs(r + 0.5 * dr, f + 0.5 * dr * k1f, k2f);
+      const k3f = fp + 0.5 * dr * k2p, k3p = rhs(r + 0.5 * dr, f + 0.5 * dr * k2f, k3f);
+      const k4f = fp + dr * k3p, k4p = rhs(r + dr, f + dr * k3f, k4f);
+      f += (dr / 6) * (k1f + 2 * k2f + 2 * k3f + k4f);
+      fp += (dr / 6) * (k1p + 2 * k2p + 2 * k3p + k4p);
+      if (f < 1e-6 || fp > 0) {
+        decayMode = true;
+        f = Math.max(0, prof[i]);
+      }
+    }
+    if (decayMode) {
+      const r0 = i * dr, r1 = (i + 1) * dr;
+      f = prof[i] * Math.exp(-kappa * dr) * Math.sqrt(r0 / r1);
+    }
+    prof[i + 1] = f;
+  }
+  return {
+    f0, dr, n, prof,
+    eval(r) {
+      const idx = r / dr;
+      const i = idx | 0;
+      if (i >= n) return 0;
+      const t = idx - i;
+      return prof[i] * (1 - t) + prof[i + 1] * t;
+    },
+  };
+}
+
+const QBALL_PROF = solveQBallProfile(OMEGA_TILDE);
+
+// Precompute absorbing beach damping weights (zero inside, smooth quadratic ramp in outer 10 cells).
+const BEACH_DAMP = new Float64Array(N);
+{
+  const W = 10;
+  for (let j = 0; j < NY; j++) {
+    const dj = Math.min(j, NY - 1 - j);
+    for (let i = 0; i < NX; i++) {
+      const di = Math.min(i, NX - 1 - i);
+      const d = Math.min(di, dj);
+      if (d > 0 && d < W) {
+        const s = (W - d) / W;
+        BEACH_DAMP[j * NX + i] = 0.12 * s * s;
+      }
+    }
+  }
+}
+
+function makeGrid() {
+  return {
+    r0: new Float64Array(N), i0: new Float64Array(N),
+    r1: new Float64Array(N), i1: new Float64Array(N),
+    r2: new Float64Array(N), i2: new Float64Array(N),
+  };
+}
+
+function cloneGrid(src) {
+  return {
+    r0: new Float64Array(src.r0), i0: new Float64Array(src.i0),
+    r1: new Float64Array(src.r1), i1: new Float64Array(src.i1),
+    r2: new Float64Array(N),      i2: new Float64Array(N),
+  };
+}
+
+function clearGrid(g) {
+  g.r0.fill(0); g.i0.fill(0);
+  g.r1.fill(0); g.i1.fill(0);
+  g.r2.fill(0); g.i2.fill(0);
+}
+
+/**
+ * Superpose an exact medium-Lorentz-boosted Q-ball onto slices (t = -DT, t = 0) relative to
+ * the current grid time. `chargeSign` is +1 (+Q) or -1 (-Q anti-ball).
+ */
+function addQBall(g, x0, y0, vx, vy, phase0 = 0, chargeSign = 1) {
+  const cm2 = CM * CM;
+  let v2 = vx * vx + vy * vy;
+  const vCap = CM * 0.90;
+  if (v2 > vCap * vCap) {
+    const s = vCap / Math.sqrt(v2);
+    vx *= s; vy *= s; v2 = vCap * vCap;
+  }
+  const gm = 1 / Math.sqrt(1 - v2 / cm2);
+  const vmag = Math.sqrt(v2);
+  const ux = vmag > 1e-12 ? vx / vmag : 1;
+  const uy = vmag > 1e-12 ? vy / vmag : 0;
+  const wSigned = OMEGA * chargeSign;
+
+  for (let j = 1; j < NY - 1; j++) {
+    const y = cellY(j);
+    const row = j * NX;
+    for (let i = 1; i < NX - 1; i++) {
+      const x = cellX(i, j);
+      const dx0 = x - x0, dy0 = y - y0;
+      if (dx0 * dx0 + dy0 * dy0 > 440) continue; // well past exponential tail
+      // t = -DT (slot 0)
+      {
+        const dx = dx0 + vx * DT, dy = dy0 + vy * DT;
+        const par = dx * ux + dy * uy;
+        const px = dx + (gm - 1) * par * ux;
+        const py = dy + (gm - 1) * par * uy;
+        const amp = QBALL_PROF.eval(Math.hypot(px, py));
+        if (amp > 0) {
+          const tp = gm * (-DT - (vx * dx0 + vy * dy0) / cm2);
+          const ang = phase0 + wSigned * tp;
+          g.r0[row + i] += amp * Math.cos(ang);
+          g.i0[row + i] += amp * Math.sin(ang);
+        }
+      }
+      // t = 0 (slot 1)
+      {
+        const par = dx0 * ux + dy0 * uy;
+        const px = dx0 + (gm - 1) * par * ux;
+        const py = dy0 + (gm - 1) * par * uy;
+        const amp = QBALL_PROF.eval(Math.hypot(px, py));
+        if (amp > 0) {
+          const tp = gm * (-(vx * dx0 + vy * dy0) / cm2);
+          const ang = phase0 + wSigned * tp;
+          g.r1[row + i] += amp * Math.cos(ang);
+          g.i1[row + i] += amp * Math.sin(ang);
+        }
+      }
+    }
+  }
+}
+
+/**
+ * Advance one symplectic leapfrog step DT = H.
+ * Optional ship: { x, y, amp, sigma } applies a purely local repulsive potential bump V_ship(x,t).
+ */
+function stepGrid(g, absorbing, ship) {
+  const { r0, i0, r1, i1, r2, i2 } = g;
+  const kLap = (DT * DT * CM * CM) * (2 / (3 * H * H));
+  const kPot = DT * DT * CM * CM;
+  const hasShip = ship !== null && ship.active;
+  const sx = hasShip ? ship.x : 0;
+  const sy = hasShip ? ship.y : 0;
+  const sAmp = hasShip ? ship.amp : 0;
+  const inv2Sig2 = hasShip ? 0.5 / (ship.sigma * ship.sigma) : 0;
+  const shipR2Max = hasShip ? (ship.sigma * 4.0) * (ship.sigma * 4.0) : 0;
+
+  for (let j = 1; j < NY - 1; j++) {
+    const row = j * NX;
+    const up = row - NX;
+    const dn = row + NX;
+    const shift = (j & 1) ? 0 : -1;
+    const y = hasShip ? cellY(j) : 0;
+    const dyS = hasShip ? y - sy : 0;
+    const dyS2 = dyS * dyS;
+    const rowNearShip = hasShip && dyS2 < shipR2Max;
+
+    for (let i = 1; i < NX - 1; i++) {
+      const idx = row + i;
+      const cr = r1[idx], ci = i1[idx];
+      const lapR = r1[idx - 1] + r1[idx + 1]
+        + r1[up + i + shift] + r1[up + i + shift + 1]
+        + r1[dn + i + shift] + r1[dn + i + shift + 1] - 6 * cr;
+      const lapI = i1[idx - 1] + i1[idx + 1]
+        + i1[up + i + shift] + i1[up + i + shift + 1]
+        + i1[dn + i + shift] + i1[dn + i + shift + 1] - 6 * ci;
+      const a2 = cr * cr + ci * ci;
+      let dU = M2 - ALPHA * a2 + BETA * a2 * a2;
+      if (rowNearShip) {
+        const dxS = cellX(i, j) - sx;
+        const d2 = dxS * dxS + dyS2;
+        if (d2 < shipR2Max) dU += sAmp * Math.exp(-d2 * inv2Sig2);
+      }
+      let nr = 2 * cr - r0[idx] + kLap * lapR - kPot * dU * cr;
+      let ni = 2 * ci - i0[idx] + kLap * lapI - kPot * dU * ci;
+      if (absorbing) {
+        const d = BEACH_DAMP[idx];
+        if (d > 0) {
+          nr = cr + (nr - cr) * (1 - d);
+          ni = ci + (ni - ci) * (1 - d);
+        }
+      }
+      r2[idx] = nr;
+      i2[idx] = ni;
+    }
+  }
+  g.r0 = r1; g.i0 = i1;
+  g.r1 = r2; g.i1 = i2;
+  g.r2 = r0; g.i2 = i0;
+}
+
+/** Measure exact discrete U(1) charge Q, symplectic energy E (split), momentum P, angular momentum Lz. */
+function measureGrid(g) {
+  const { r0, i0, r1, i1 } = g;
+  const invDt = 1 / DT;
+  const invDt2 = invDt * invDt;
+  const cm2 = CM * CM;
+  const gradC = cm2 / (3 * H * H);
+  const inv3H = 1 / (3 * H);
+  let eKin = 0, eGrad = 0, ePot = 0, Q = 0, Px = 0, Py = 0, Lz = 0;
+
+  for (let j = 1; j < NY - 1; j++) {
+    const row = j * NX;
+    const up = row - NX;
+    const dn = row + NX;
+    const shift = (j & 1) ? 0 : -1;
+    const y = cellY(j) - CY;
+    for (let i = 1; i < NX - 1; i++) {
+      const idx = row + i;
+      const r1c = r1[idx], i1c = i1[idx], r0c = r0[idx], i0c = i0[idx];
+      const dr = r1c - r0c, di = i1c - i0c;
+      eKin += (dr * dr + di * di) * invDt2;
+
+      const n0 = idx - 1, n1 = idx + 1;
+      const n2 = up + i + shift, n3 = n2 + 1;
+      const n4 = dn + i + shift, n5 = n4 + 1;
+      const gsum =
+        (r1c - r1[n0]) * (r0c - r0[n0]) + (i1c - i1[n0]) * (i0c - i0[n0]) +
+        (r1c - r1[n1]) * (r0c - r0[n1]) + (i1c - i1[n1]) * (i0c - i0[n1]) +
+        (r1c - r1[n2]) * (r0c - r0[n2]) + (i1c - i1[n2]) * (i0c - i0[n2]) +
+        (r1c - r1[n3]) * (r0c - r0[n3]) + (i1c - i1[n3]) * (i0c - i0[n3]) +
+        (r1c - r1[n4]) * (r0c - r0[n4]) + (i1c - i1[n4]) * (i0c - i0[n4]) +
+        (r1c - r1[n5]) * (r0c - r0[n5]) + (i1c - i1[n5]) * (i0c - i0[n5]);
+      eGrad += gradC * gsum;
+
+      const a2_0 = r0c * r0c + i0c * i0c;
+      const a2_1 = r1c * r1c + i1c * i1c;
+      const U0 = M2 * a2_0 - 0.5 * ALPHA * a2_0 * a2_0 + (BETA / 3) * a2_0 * a2_0 * a2_0;
+      const U1 = M2 * a2_1 - 0.5 * ALPHA * a2_1 * a2_1 + (BETA / 3) * a2_1 * a2_1 * a2_1;
+      ePot += cm2 * 0.5 * (U0 + U1);
+
+      Q += 2 * (r0c * i1c - i0c * r1c) * invDt;
+
+      // Centered hex gradient at n + 1/2
+      const mR0 = 0.5 * (r0[n0] + r1[n0]), mR1 = 0.5 * (r0[n1] + r1[n1]);
+      const mR2 = 0.5 * (r0[n2] + r1[n2]), mR3 = 0.5 * (r0[n3] + r1[n3]);
+      const mR4 = 0.5 * (r0[n4] + r1[n4]), mR5 = 0.5 * (r0[n5] + r1[n5]);
+      const mI0 = 0.5 * (i0[n0] + i1[n0]), mI1 = 0.5 * (i0[n1] + i1[n1]);
+      const mI2 = 0.5 * (i0[n2] + i1[n2]), mI3 = 0.5 * (i0[n3] + i1[n3]);
+      const mI4 = 0.5 * (i0[n4] + i1[n4]), mI5 = 0.5 * (i0[n5] + i1[n5]);
+      const dRx = ((mR1 - mR0) + 0.5 * ((mR3 - mR2) + (mR5 - mR4))) * inv3H;
+      const dIx = ((mI1 - mI0) + 0.5 * ((mI3 - mI2) + (mI5 - mI4))) * inv3H;
+      const dRy = SQRT3_2 * ((mR4 + mR5) - (mR2 + mR3)) * inv3H;
+      const dIy = SQRT3_2 * ((mI4 + mI5) - (mI2 + mI3)) * inv3H;
+      const px = -2 * (dr * dRx + di * dIx) * invDt;
+      const py = -2 * (dr * dRy + di * dIy) * invDt;
+      Px += px; Py += py;
+      Lz += (cellX(i, j) - CX) * py - y * px;
+    }
+  }
+  const E = (eKin + eGrad + ePot) * A_CELL;
+  return {
+    E, eKin: eKin * A_CELL, eGrad: eGrad * A_CELL, ePot: ePot * A_CELL,
+    Q: Q * A_CELL, Px: Px * A_CELL, Py: Py * A_CELL, Lz: Lz * A_CELL,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Scenarios
+// ---------------------------------------------------------------------------------------------
+
+const SCENARIOS = [
+  {
+    id: "bounce",
+    name: "1. Out-of-phase elastic bounce (Δθ = π)",
+    desc: "Two Q-balls approach offset with opposite internal phase (Δθ = π). Opposite phases repel cleanly: watch them squish, deflect, and conserve E, Q, P, and angular momentum Lz across a roomy pool.",
+    params: [
+      { id: "v", label: "Speed (c)", min: 0.15, max: 0.60, step: 0.01, value: 0.40 },
+      { id: "b", label: "Offset (b)", min: 0.0, max: 4.0, step: 0.1, value: 1.5 },
+    ],
+    init(g, p) {
+      addQBall(g, CX - 14.0, CY - p.b, +p.v, 0, 0.0, +1);
+      addQBall(g, CX + 14.0, CY + p.b, -p.v, 0, Math.PI, +1);
+      return { ship: null, autoPoke: false };
+    },
+  },
+  {
+    id: "merge",
+    name: "2. In-phase sticky merger (Δθ = 0)",
+    desc: "Identical to scenario 1 except both balls share the same internal phase (Δθ = 0). In-phase Q-balls attract and fuse into a heavier, oscillating lump, shedding real Klein–Gordon ripples while conserving exact U(1) charge Q.",
+    params: [
+      { id: "v", label: "Speed (c)", min: 0.10, max: 0.55, step: 0.01, value: 0.32 },
+      { id: "b", label: "Offset (b)", min: 0.0, max: 3.5, step: 0.1, value: 0.6 },
+    ],
+    init(g, p) {
+      addQBall(g, CX - 13.0, CY - p.b, +p.v, 0, 0.0, +1);
+      addQBall(g, CX + 13.0, CY + p.b, -p.v, 0, 0.0, +1);
+      return { ship: null, autoPoke: false };
+    },
+  },
+  {
+    id: "phase-gate",
+    name: "3. Time-dilation phase gate (speed flips outcome)",
+    desc: "Two identical lanes: same launch phase (+0.35π), same resting target (phase 0), same distance—only launch speed differs! Top (slow, 0.20c) arrives in-phase and MERGES; bottom (fast, 0.60c) suffers medium time dilation (~π extra lag) and BOUNCES!",
+    params: [
+      { id: "vFast", label: "Fast lane (c)", min: 0.45, max: 0.65, step: 0.01, value: 0.60 },
+      { id: "vSlow", label: "Slow lane (c)", min: 0.14, max: 0.32, step: 0.01, value: 0.20 },
+    ],
+    init(g, p) {
+      const yTop = CY - 10.5, yBot = CY + 10.5;
+      const xL = CX - 11.0, xR = CX + 3.5;
+      const launchPhase = 0.35 * Math.PI;
+      // Top lane: slow -> arrives in-phase -> merges
+      addQBall(g, xL, yTop, p.vSlow, 0, launchPhase, +1);
+      addQBall(g, xR, yTop, 0, 0, 0.0, +1);
+      // Bottom lane: fast -> dilated phase lags by ~pi -> bounces!
+      addQBall(g, xL, yBot, p.vFast, 0, launchPhase, +1);
+      addQBall(g, xR, yBot, 0, 0, 0.0, +1);
+      return { ship: null, autoPoke: false };
+    },
+  },
+  {
+    id: "break",
+    name: "4. Relativistic pool break",
+    desc: "A fast cue Q-ball (0.58c) breaks a 6-ball triangular rack whose neighbours alternate phase (0 and π) so the rack holds together cleanly before impact. Watch compression waves, bounces, mergers, and radiation ripples.",
+    params: [
+      { id: "v", label: "Cue speed (c)", min: 0.30, max: 0.64, step: 0.01, value: 0.58 },
+    ],
+    init(g, p) {
+      addQBall(g, CX - 22.0, CY + 0.15, p.v, 0, Math.PI, +1);
+      const sp = 6.2;
+      const x0 = CX + 2.0;
+      for (let row = 0; row < 3; row++) {
+        for (let k = 0; k <= row; k++) {
+          const x = x0 + row * sp * SQRT3_2;
+          const y = CY + (k - row * 0.5) * sp;
+          const phase = ((row + k) & 1) ? Math.PI : 0.0;
+          addQBall(g, x, y, 0, 0, phase, +1);
+        }
+      }
+      return { ship: null, autoPoke: false };
+    },
+  },
+  {
+    id: "cherenkov",
+    name: "5. Cherenkov ship wake (v > c_m, v < c)",
+    desc: "A vacuum ship flies over the pool at v = 0.90c: strictly subluminal in vacuum (v < c = 1), yet faster than the pool wave speed c_m = 0.72c! It drags a V-shaped Cherenkov/Mach cone (sin θ = c_m/v) that causally shoves resting Q-balls aside.",
+    params: [
+      { id: "vShip", label: "Ship speed (c)", min: 0.50, max: 0.96, step: 0.01, value: 0.90 },
+    ],
+    init(g, p) {
+      addQBall(g, CX - 10.0, CY - 5.0, 0, 0, 0.0, +1);
+      addQBall(g, CX + 2.0, CY + 5.0, 0, 0, Math.PI, +1);
+      addQBall(g, CX + 14.0, CY - 4.0, 0, 0, 0.0, +1);
+      return {
+        ship: {
+          active: true,
+          x: 2.0, y: CY,
+          vx: p.vShip, vy: 0,
+          amp: 3.5, sigma: 1.15,
+        },
+        autoPoke: false,
+      };
+    },
+  },
+  {
+    id: "causality",
+    name: "6. Zero-slack causality poke (live shadow test)",
+    desc: "Forks a bit-identical shadow grid with a local delta-poke at the centre and compares every cell live. The physical ripple stays inside the orange pool cone (c_m), every nonzero bit stays inside the cyan vacuum cone (c), and max |Δψ| outside c is strictly 0.",
+    params: [],
+    init(g) {
+      addQBall(g, CX - 11.0, CY, 0, 0, 0.0, +1);
+      addQBall(g, CX + 11.0, CY, 0, 0, Math.PI, +1);
+      return { ship: null, autoPoke: true };
+    },
+  },
+  {
+    id: "annihilate",
+    name: "7. Q-ball + Anti-Q-ball annihilation (Q = 0)",
+    desc: "A +Q ball (cyan charge) collides with a −Q anti-ball (magenta charge, opposite phase rotation). Net U(1) charge Q = 0 is conserved to ~10^-15 as their rest mass converts into expanding circular radiation waves.",
+    params: [
+      { id: "v", label: "Speed (c)", min: 0.10, max: 0.55, step: 0.01, value: 0.32 },
+    ],
+    init(g, p) {
+      addQBall(g, CX - 13.0, CY, +p.v, 0, 0.0, +1);
+      addQBall(g, CX + 13.0, CY, -p.v, 0, 0.0, -1);
+      return { ship: null, autoPoke: false };
+    },
+  },
+  {
+    id: "empty",
+    name: "8. Empty sandbox (drag to launch Q-balls)",
+    desc: "Starts with a completely calm, empty pool. Click to place a resting Q-ball or drag to launch one (choose phase 0, π, π/2, or −Q anti-ball under Drag launch). Shift+Click anywhere for a zero-slack causality poke.",
+    params: [],
+    init() {
+      return { ship: null, autoPoke: false };
+    },
+  },
+];
+
+// ---------------------------------------------------------------------------------------------
+// App state & UI
+// ---------------------------------------------------------------------------------------------
+
+const canvas = document.getElementById("stage");
+const ctx = canvas.getContext("2d");
+const hudEl = document.getElementById("hud");
+const consEl = document.getElementById("cons");
+const readoutEl = document.getElementById("readout");
+const scenSel = document.getElementById("scenario");
+const paramsEl = document.getElementById("params");
+const descEl = document.getElementById("scenario-desc");
+const playBtn = document.getElementById("play");
+const stepBtn = document.getElementById("step");
+const resetBtn = document.getElementById("reset");
+const pokeBtn = document.getElementById("poke");
+const speedSlider = document.getElementById("speed");
+const speedOut = document.getElementById("speed-out");
+const viewSel = document.getElementById("viewmode");
+const launchSel = document.getElementById("launch-phase");
+const absorbChk = document.getElementById("absorbing");
+const conesChk = document.getElementById("show-cones");
+const chartE = document.getElementById("chart-e");
+
+// Offscreen image buffer at native grid resolution (NX x NY)
+const offCanv = document.createElement("canvas");
+offCanv.width = NX;
+offCanv.height = NY;
+const offCtx = offCanv.getContext("2d");
+const imgData = offCtx.createImageData(NX, NY);
+
+let grid = makeGrid();
+let shadow = null;     // shadow grid for live zero-slack causality verification
+let poke = null;       // { i, j, x, y, t0, maxOutside, maxInside, countDiff }
+let ship = null;
+let simTime = 0;
+let stepCount = 0;
+let running = true;
+let curScenario = SCENARIOS[0];
+let curParams = {};
+let mInitial = null;
+let mLatest = null;
+let historyE = [];
+let drag = null;
+
+// Populate scenario dropdown
+for (const s of SCENARIOS) {
+  const opt = document.createElement("option");
+  opt.value = s.id;
+  opt.textContent = s.name;
+  scenSel.appendChild(opt);
+}
+
+function buildParamControls() {
+  paramsEl.innerHTML = "";
+  curParams = {};
+  for (const p of curScenario.params) {
+    curParams[p.id] = p.value;
+    const row = document.createElement("div");
+    row.className = "param";
+    const lbl = document.createElement("label");
+    lbl.textContent = p.label;
+    const inp = document.createElement("input");
+    inp.type = "range";
+    inp.min = p.min; inp.max = p.max; inp.step = p.step; inp.value = p.value;
+    const out = document.createElement("output");
+    out.textContent = Number(p.value).toFixed(2);
+    inp.addEventListener("input", () => {
+      curParams[p.id] = parseFloat(inp.value);
+      out.textContent = curParams[p.id].toFixed(2);
+      resetScenario();
+    });
+    row.append(lbl, inp, out);
+    paramsEl.appendChild(row);
+  }
+  descEl.textContent = curScenario.desc;
+}
+
+function triggerPokeAt(i, j) {
+  i = Math.max(2, Math.min(NX - 3, i));
+  j = Math.max(2, Math.min(NY - 3, j));
+  shadow = cloneGrid(grid);
+  shadow.r1[j * NX + i] += 0.75;
+  poke = {
+    i, j,
+    x: cellX(i, j), y: cellY(j),
+    t0: simTime,
+    maxOutside: 0,
+    maxInside: 0.75,
+    countDiff: 1,
+  };
+}
+
+function resetScenario() {
+  clearGrid(grid);
+  shadow = null;
+  poke = null;
+  simTime = 0;
+  stepCount = 0;
+  historyE = [];
+  const res = curScenario.init(grid, curParams);
+  ship = res.ship;
+  mInitial = measureGrid(grid);
+  mLatest = mInitial;
+  historyE.push({ t: 0, E: mInitial.E, Q: mInitial.Q });
+  if (res.autoPoke) {
+    triggerPokeAt(NX >> 1, NY >> 1);
+  }
+  updateHUD();
+}
+
+function advanceOneStep() {
+  const abs = absorbChk.checked;
+  if (ship && ship.active) {
+    ship.x += ship.vx * DT;
+    ship.y += ship.vy * DT;
+    if (ship.x > WORLD_W + 4.0) ship.x = -2.0; // loop ship passes
+  }
+  stepGrid(grid, abs, ship);
+  if (shadow && poke) {
+    stepGrid(shadow, abs, ship);
+  }
+  stepCount++;
+  simTime = stepCount * DT;
+
+  if (shadow && poke) {
+    const rVac = simTime - poke.t0; // c = 1
+    let maxOut = poke.maxOutside;
+    let maxIn = 0;
+    let cnt = 0;
+    for (let j = 1; j < NY - 1; j++) {
+      const dy = cellY(j) - poke.y;
+      const row = j * NX;
+      for (let i = 1; i < NX - 1; i++) {
+        const idx = row + i;
+        const diff = Math.abs(grid.r1[idx] - shadow.r1[idx]) + Math.abs(grid.i1[idx] - shadow.i1[idx]);
+        if (diff !== 0) {
+          cnt++;
+          const d = Math.hypot(cellX(i, j) - poke.x, dy);
+          if (d > rVac + 1e-11) {
+            if (diff > maxOut) maxOut = diff;
+          } else if (diff > maxIn) {
+            maxIn = diff;
+          }
+        }
+      }
+    }
+    poke.maxOutside = maxOut;
+    poke.maxInside = maxIn;
+    poke.countDiff = cnt;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Rendering
+// ---------------------------------------------------------------------------------------------
+
+function hsvToRgb(h, s, v) {
+  h = ((h % 360) + 360) % 360;
+  const c = v * s;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = v - c;
+  let r = 0, g = 0, b = 0;
+  if (h < 60) { r = c; g = x; }
+  else if (h < 120) { r = x; g = c; }
+  else if (h < 180) { g = c; b = x; }
+  else if (h < 240) { g = x; b = c; }
+  else if (h < 300) { r = x; b = c; }
+  else { r = c; b = x; }
+  return [(r + m) * 255, (g + m) * 255, (b + m) * 255];
+}
+
+function getViewport() {
+  const cw = canvas.width, ch = canvas.height;
+  const pad = 18;
+  const scale = Math.min((cw - 2 * pad) / WORLD_W, (ch - 2 * pad) / WORLD_H);
+  const w = WORLD_W * scale, h = WORLD_H * scale;
+  const ox = (cw - w) * 0.5, oy = (ch - h) * 0.5;
+  return { ox, oy, w, h, scale };
+}
+
+function screenToWorld(sx, sy) {
+  const dpr = window.devicePixelRatio || 1;
+  const vp = getViewport();
+  return {
+    x: (sx * dpr - vp.ox) / vp.scale,
+    y: (sy * dpr - vp.oy) / vp.scale,
+  };
+}
+
+function renderField() {
+  const data = imgData.data;
+  const mode = viewSel.value;
+  const { r0, i0, r1, i1 } = grid;
+  const hasShadow = shadow !== null && poke !== null;
+  const invDt = 1 / DT;
+  const cm2 = CM * CM;
+
+  for (let j = 0; j < NY; j++) {
+    const row = j * NX;
+    for (let i = 0; i < NX; i++) {
+      const idx = row + i;
+      const p = idx * 4;
+      const rr = r1[idx], ii = i1[idx];
+      let R = 4, G = 7, B = 15;
+
+      if (mode === "clean") {
+        // Phase completely hidden: crisp marble-like Q-ball cores + gentle blue-slate ripples
+        const amp = Math.hypot(rr, ii);
+        if (amp > 1e-4) {
+          const core = Math.min(1, amp / 1.22);
+          const body = Math.pow(core, 1.35);
+          const ripple = Math.min(1, amp * 1.4) * (1 - core * 0.7);
+          R = 6 + 38 * ripple + 215 * body;
+          G = 11 + 82 * ripple + 235 * body;
+          B = 22 + 128 * ripple + 225 * Math.pow(core, 0.95);
+        }
+      } else if (mode === "subtle") {
+        // Crisp cores with muted pastel phase tint (low saturation, calm dark background)
+        const amp = Math.hypot(rr, ii);
+        if (amp > 1e-4) {
+          const core = Math.min(1, amp / 1.22);
+          const body = Math.pow(core, 1.15);
+          const ripple = Math.min(1, amp * 1.2) * (1 - core * 0.75);
+          const hue = Math.atan2(ii, rr) * (180 / Math.PI) + 180;
+          const tint = hsvToRgb(hue, 0.34, 0.95);
+          R = 6 + 32 * ripple + tint[0] * body;
+          G = 10 + 62 * ripple + tint[1] * body;
+          B = 20 + 96 * ripple + tint[2] * body;
+        }
+      } else if (mode === "phase") {
+        const amp = Math.hypot(rr, ii);
+        if (amp > 1e-4) {
+          const hue = Math.atan2(ii, rr) * (180 / Math.PI) + 180;
+          const core = Math.min(1, amp / 1.25);
+          const glow = Math.min(1, Math.pow(amp / 1.25, 0.56));
+          const sat = 0.85 - 0.35 * core * core;
+          const val = 0.04 + 0.96 * glow;
+          const rgb = hsvToRgb(hue, sat, val);
+          R = rgb[0]; G = rgb[1]; B = rgb[2];
+        }
+      } else if (mode === "energy") {
+        const dr = (rr - r0[idx]) * invDt, di = (ii - i0[idx]) * invDt;
+        const a2 = rr * rr + ii * ii;
+        const U = Math.max(0, M2 * a2 - 0.5 * ALPHA * a2 * a2 + (BETA / 3) * a2 * a2 * a2);
+        const dens = dr * dr + di * di + cm2 * U;
+        const v = Math.min(1, Math.pow(dens / 1.6, 0.42));
+        R = 6 + 249 * Math.min(1, v * 1.45);
+        G = 8 + 230 * Math.pow(v, 1.35);
+        B = 18 + 215 * (v < 0.5 ? v * 1.5 : (1 - (v - 0.5) * 1.1));
+      } else {
+        // U(1) charge density q = 2 Im(psi_0^* psi_1) / DT
+        const q = 2 * (r0[idx] * ii - i0[idx] * rr) * invDt;
+        const mag = Math.min(1, Math.pow(Math.abs(q) / 1.8, 0.48));
+        if (q >= 0) {
+          R = 6 + 60 * mag * mag;
+          G = 10 + 235 * mag;
+          B = 18 + 237 * mag;
+        } else {
+          R = 6 + 245 * mag;
+          G = 10 + 70 * mag * mag;
+          B = 18 + 210 * mag;
+        }
+      }
+
+      if (hasShadow) {
+        const diff = Math.abs(rr - shadow.r1[idx]) + Math.abs(ii - shadow.i1[idx]);
+        if (diff !== 0) {
+          const glow = Math.min(1, 0.25 + 0.75 * Math.pow(Math.min(1, diff * 4.0), 0.35));
+          R = R * (1 - glow) + 110 * glow;
+          G = G * (1 - glow) + 250 * glow;
+          B = B * (1 - glow) + 255 * glow;
+        }
+      }
+
+      data[p] = R; data[p + 1] = G; data[p + 2] = B; data[p + 3] = 255;
+    }
+  }
+  offCtx.putImageData(imgData, 0, 0);
+
+  // Draw to main canvas
+  ctx.fillStyle = "#04060b";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const vp = getViewport();
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(offCanv, vp.ox, vp.oy, vp.w, vp.h);
+
+  // Table rail border
+  ctx.strokeStyle = absorbChk.checked ? "#4b386b" : "#2e4470";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(vp.ox, vp.oy, vp.w, vp.h);
+
+  if (absorbChk.checked) {
+    const bw = 10 * H * vp.scale;
+    ctx.strokeStyle = "rgba(196, 155, 255, 0.28)";
+    ctx.setLineDash([5, 5]);
+    ctx.strokeRect(vp.ox + bw, vp.oy + bw, vp.w - 2 * bw, vp.h - 2 * bw);
+    ctx.setLineDash([]);
+  }
+
+  // Overlays: Cherenkov ship & Mach cone
+  if (ship && ship.active) {
+    const sx = vp.ox + ship.x * vp.scale;
+    const sy = vp.oy + ship.y * vp.scale;
+    if (conesChk.checked && ship.vx > CM) {
+      const sinT = CM / ship.vx;
+      const theta = Math.asin(sinT);
+      const len = 18.0 * vp.scale;
+      ctx.strokeStyle = "rgba(255, 185, 80, 0.72)";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx - len * Math.cos(theta), sy - len * Math.sin(theta));
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx - len * Math.cos(theta), sy + len * Math.sin(theta));
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "#ff9944";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(sx, sy, Math.max(5, 0.55 * vp.scale), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Overlays: Causality poke cones (vacuum c vs pool c_m)
+  if (poke && conesChk.checked) {
+    const px = vp.ox + poke.x * vp.scale;
+    const py = vp.oy + poke.y * vp.scale;
+    const dtPoke = simTime - poke.t0;
+    const rVac = dtPoke * vp.scale;
+    const rMed = dtPoke * CM * vp.scale;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(vp.ox, vp.oy, vp.w, vp.h);
+    ctx.clip();
+
+    // Vacuum light cone c = 1
+    ctx.strokeStyle = "rgba(102, 242, 255, 0.9)";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(px, py, rVac, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Pool wave cone c_m
+    ctx.strokeStyle = "rgba(255, 153, 68, 0.85)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.arc(px, py, rMed, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = "#66f2ff";
+    ctx.beginPath();
+    ctx.arc(px, py, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Overlays: Interactive drag launch arrow + live velocity readout
+  if (drag) {
+    const x0 = vp.ox + drag.x0 * vp.scale;
+    const y0 = vp.oy + drag.y0 * vp.scale;
+    const x1 = vp.ox + drag.x1 * vp.scale;
+    const y1 = vp.oy + drag.y1 * vp.scale;
+    const vx = (drag.x1 - drag.x0) * 0.04;
+    const vy = (drag.y1 - drag.y0) * 0.04;
+    const vRaw = Math.hypot(vx, vy);
+    const vClamped = Math.min(vRaw, CM * 0.90);
+    ctx.strokeStyle = "#a8ff80";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x0, y0, 2.2 * vp.scale, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(168, 255, 128, 0.45)";
+    ctx.stroke();
+    const dpr = window.devicePixelRatio || 1;
+    ctx.fillStyle = "#a8ff80";
+    ctx.font = `${11 * dpr}px ui-monospace, monospace`;
+    ctx.fillText(`v = ${vClamped.toFixed(2)}c (${(vClamped / CM).toFixed(2)} c_m)`, x1 + 8 * dpr, y1 - 6 * dpr);
+  }
+}
+
+function drawChart() {
+  const c = chartE;
+  const dpr = window.devicePixelRatio || 1;
+  const w = c.clientWidth * dpr, h = c.clientHeight * dpr;
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const g = c.getContext("2d");
+  g.fillStyle = "#080c17";
+  g.fillRect(0, 0, w, h);
+  if (historyE.length < 2) return;
+
+  const E0 = Math.max(1e-9, historyE[0].E);
+  let minR = 0, maxR = 0;
+  for (const pt of historyE) {
+    const r = (pt.E - E0) / E0;
+    if (r < minR) minR = r;
+    if (r > maxR) maxR = r;
+  }
+  const span = Math.max(2e-3, Math.max(Math.abs(minR), Math.abs(maxR)) * 1.25);
+
+  // Zero line
+  g.strokeStyle = "#23304d";
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(0, h * 0.5);
+  g.lineTo(w, h * 0.5);
+  g.stroke();
+
+  // Energy relative drift curve
+  g.strokeStyle = "#66f2ff";
+  g.lineWidth = 1.6 * dpr;
+  g.beginPath();
+  for (let k = 0; k < historyE.length; k++) {
+    const x = (k / (historyE.length - 1)) * w;
+    const r = (historyE[k].E - E0) / E0;
+    const y = h * 0.5 - (r / span) * (h * 0.42);
+    if (k === 0) g.moveTo(x, y); else g.lineTo(x, y);
+  }
+  g.stroke();
+
+  g.fillStyle = "#8fa3c7";
+  g.font = `${10 * dpr}px ui-monospace, monospace`;
+  g.fillText(`ΔE/E₀  (scale ±${(span * 100).toFixed(2)}%)`, 6 * dpr, 13 * dpr);
+}
+
+function fmtRel(val, ref) {
+  if (Math.abs(ref) < 1e-9) return Math.abs(val).toExponential(2);
+  return (Math.abs(val - ref) / Math.abs(ref)).toExponential(2);
+}
+
+function updateHUD() {
+  const m = mLatest || mInitial;
+  if (!m) return;
+  const dE = fmtRel(m.E, mInitial.E);
+  const dQ = fmtRel(m.Q, mInitial.Q);
+  const dLz = fmtRel(m.Lz, mInitial.Lz);
+  const openSys = (ship && ship.active) || absorbChk.checked;
+  const eClass = openSys ? "warn" : (Math.abs(m.E - mInitial.E) / Math.max(1e-9, mInitial.E) < 5e-3 ? "good" : "warn");
+  const qClass = absorbChk.checked ? "warn" : (Math.abs(m.Q - mInitial.Q) / Math.max(1, Math.abs(mInitial.Q)) < 1e-12 ? "good" : "warn");
+
+  hudEl.innerHTML =
+    `<b>t = ${simTime.toFixed(2)}</b>  (step ${stepCount})   ` +
+    `grid ${NX}×${NY} hex   h = cΔt = ${H}   c<sub>m</sub> = ${CM}c`;
+
+  consEl.innerHTML = `
+    <tr><td><span class="sw" style="background:#66f2ff"></span>Kinetic |∂<sub>t</sub>ψ|²</td><td>${m.eKin.toFixed(4)}</td></tr>
+    <tr><td><span class="sw" style="background:#a8ff80"></span>Gradient c<sub>m</sub>²|∇ψ|²</td><td>${m.eGrad.toFixed(4)}</td></tr>
+    <tr><td><span class="sw" style="background:#ff9944"></span>Potential c<sub>m</sub>²U</td><td>${m.ePot.toFixed(4)}</td></tr>
+    <tr class="total"><td>Total Energy E</td><td>${m.E.toFixed(4)}  <span class="${eClass}">(Δ ${dE})</span></td></tr>
+    <tr class="sep"><td>U(1) Charge Q</td><td>${m.Q.toFixed(4)}  <span class="${qClass}">(Δ ${dQ})</span></td></tr>
+    <tr><td>Momentum (P<sub>x</sub>, P<sub>y</sub>)</td><td>(${m.Px.toFixed(3)}, ${m.Py.toFixed(3)})</td></tr>
+    <tr><td>Angular Mom. L<sub>z</sub></td><td>${m.Lz.toFixed(3)}  <span class="dim">(Δ ${dLz})</span></td></tr>
+  `;
+
+  let rTxt = "";
+  if (poke) {
+    const outsideClass = poke.maxOutside === 0 ? "good" : "bad";
+    rTxt += `<b>Zero-slack causality check</b> (Δt = ${(simTime - poke.t0).toFixed(2)}):\n`;
+    rTxt += `  Affected cells: ${poke.countDiff}   max |Δψ| inside c: ${poke.maxInside.toExponential(2)}\n`;
+    rTxt += `  max |Δψ| outside vacuum c = 1: <span class="${outsideClass}"><b>${poke.maxOutside.toExponential(2)}</b></span>\n`;
+    rTxt += `  <span class="dim">Cyan ring = vacuum c (1.00); orange dashed = pool c_m (${CM}).</span>\n\n`;
+  }
+  if (ship && ship.active) {
+    const mach = ship.vx / CM;
+    const angleDeg = mach > 1 ? (Math.asin(CM / ship.vx) * 180 / Math.PI).toFixed(1) : "—";
+    rTxt += `<b>Vacuum ship:</b> v = ${ship.vx.toFixed(2)}c  (Mach v/c<sub>m</sub> = ${mach.toFixed(2)})\n`;
+    rTxt += mach > 1
+      ? `  <span class="good">Cherenkov regime!</span> Half-angle arcsin(c<sub>m</sub>/v) = ${angleDeg}°\n`
+      : `  <span class="dim">Sub-Cherenkov (v ≤ c_m): push ship speed above ${CM}c for Mach cone.</span>\n`;
+    rTxt += `  <span class="dim">Note: ship engines inject work into E, while Q stays conserved to ~10⁻¹⁵.</span>\n`;
+  } else if (absorbChk.checked) {
+    rTxt += `<span class="warn">Absorbing beach active:</span> ripples drain cleanly at the rails (E and Q decrease when waves reach the border).\n`;
+  } else if (!poke) {
+    rTxt += `<span class="good">Closed reflective pool:</span> Q conserved to machine precision; E symplectically bounded with zero secular drift.\n`;
+    rTxt += `<span class="dim">Click "Causality poke" (or Shift+Click anywhere) to verify bit-exact zero-slack causality live.</span>`;
+  }
+  readoutEl.innerHTML = rTxt;
+  drawChart();
+}
+
+// ---------------------------------------------------------------------------------------------
+// Events & main loop
+// ---------------------------------------------------------------------------------------------
+
+scenSel.addEventListener("change", () => {
+  curScenario = SCENARIOS.find(s => s.id === scenSel.value) || SCENARIOS[0];
+  buildParamControls();
+  resetScenario();
+});
+playBtn.addEventListener("click", () => {
+  running = !running;
+  playBtn.textContent = running ? "Pause" : "Play";
+});
+stepBtn.addEventListener("click", () => {
+  running = false;
+  playBtn.textContent = "Play";
+  advanceOneStep();
+  mLatest = measureGrid(grid);
+  historyE.push({ t: simTime, E: mLatest.E, Q: mLatest.Q });
+  if (historyE.length > 300) historyE.shift();
+  updateHUD();
+  renderField();
+});
+resetBtn.addEventListener("click", resetScenario);
+pokeBtn.addEventListener("click", () => triggerPokeAt(NX >> 1, NY >> 1));
+speedSlider.addEventListener("input", () => { speedOut.textContent = speedSlider.value; });
+
+canvas.addEventListener("pointerdown", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const w = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+  if (w.x < 0 || w.x > WORLD_W || w.y < 0 || w.y > WORLD_H) return;
+  if (e.shiftKey) {
+    const j = Math.round(w.y / (SQRT3_2 * H));
+    const i = Math.round(w.x / H - 0.5 * (j & 1));
+    triggerPokeAt(i, j);
+    updateHUD();
+    return;
+  }
+  drag = { x0: w.x, y0: w.y, x1: w.x, y1: w.y };
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  const rect = canvas.getBoundingClientRect();
+  const w = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+  drag.x1 = w.x; drag.y1 = w.y;
+});
+canvas.addEventListener("pointerup", () => {
+  if (!drag) return;
+  const vx = (drag.x1 - drag.x0) * 0.04;
+  const vy = (drag.y1 - drag.y0) * 0.04;
+  const mode = launchSel.value;
+  let phase = 0, qSign = 1;
+  if (mode === "pi") phase = Math.PI;
+  else if (mode === "half") phase = Math.PI * 0.5;
+  else if (mode === "anti") qSign = -1;
+  addQBall(grid, drag.x0, drag.y0, vx, vy, phase, qSign);
+  shadow = null; poke = null; // reset shadow if field was manually edited
+  mInitial = measureGrid(grid);
+  mLatest = mInitial;
+  historyE = [{ t: simTime, E: mInitial.E, Q: mInitial.Q }];
+  drag = null;
+  updateHUD();
+});
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.max(1, Math.floor(canvas.clientWidth * dpr));
+  const h = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+}
+window.addEventListener("resize", resize);
+
+let measureCounter = 0;
+function loop() {
+  resize();
+  if (running) {
+    const nSteps = parseInt(speedSlider.value, 10) || 2;
+    for (let k = 0; k < nSteps; k++) advanceOneStep();
+    measureCounter += nSteps;
+    if (measureCounter >= 4) {
+      measureCounter = 0;
+      mLatest = measureGrid(grid);
+      historyE.push({ t: simTime, E: mLatest.E, Q: mLatest.Q });
+      if (historyE.length > 300) historyE.shift();
+      updateHUD();
+    }
+  }
+  renderField();
+  requestAnimationFrame(loop);
+}
+
+buildParamControls();
+resetScenario();
+resize();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
