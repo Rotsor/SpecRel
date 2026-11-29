@@ -899,10 +899,13 @@ const Energy4 = (() => {
   const cvU = document.getElementById("cv4-u");
   const cvEQ = document.getElementById("cv4-eq");
 
-  // Precompute exact 1D E(Q) curve for omega in [0.515 .. 0.985]
+  // Precompute exact 1D E(Q) curve for omega from 0.985 down toward omega_min = 0.50
   const pts = [];
-  for (let w = 0.985; w >= 0.515; w -= 0.01) {
-    const dx = 0.04, xMax = 18;
+  const omegas = [];
+  for (let w = 0.985; w >= 0.52; w -= 0.01) omegas.push(w);
+  for (const w of [0.515, 0.510, 0.506, 0.503, 0.5015, 0.5008]) omegas.push(w);
+  for (const w of omegas) {
+    const dx = 0.04, xMax = 24;
     let E = 0, Q = 0;
     for (let x = -xMax; x <= xMax; x += dx) {
       const f = exact1DProfile(x, w);
@@ -912,6 +915,7 @@ const Energy4 = (() => {
     }
     pts.push({ w, Q, E });
   }
+  pts.sort((a, b) => a.Q - b.Q);
 
   function draw() {
     // 1. U(f^2)/f^2 vs f
@@ -959,7 +963,7 @@ const Energy4 = (() => {
     {
       const { ctx, w, h, dpr } = prepCanvas(cvEQ);
       ctx.fillStyle = "#04060b"; ctx.fillRect(0, 0, w, h);
-      const qMax = 18.0, eMax = 18.0;
+      const qMax = 14.0, eMax = 14.0;
       const mx = (q) => 32 * dpr + (q / qMax) * (w - 44 * dpr);
       const my = (e) => h - 22 * dpr - (e / eMax) * (h - 46 * dpr);
 
@@ -981,9 +985,9 @@ const Energy4 = (() => {
       ctx.stroke();
 
       // Illustrate 2*E(Q) vs E(2Q) binding release!
-      const p1 = pts.find(p => p.Q >= 6.0);
-      const p2 = pts.find(p => p.Q >= p1.Q * 2);
-      if (p1 && p2) {
+      const p1 = pts.find(p => p.Q >= 4.2);
+      const p2 = p1 ? pts.find(p => p.Q >= p1.Q * 2) : null;
+      if (p1 && p2 && p2.Q <= qMax) {
         const x1 = mx(p1.Q), y1 = my(p1.E);
         const x2 = mx(p2.Q), y2 = my(p2.E);
         const yTwo = my(p1.E * 2);
@@ -1002,8 +1006,8 @@ const Energy4 = (() => {
         ctx.fillText("radiated ΔE", x2 + 6 * dpr, 0.5 * (yTwo + y2) + 3 * dpr);
       }
       ctx.font = `${10 * dpr}px ui-monospace, monospace`;
-      ctx.fillStyle = "#ff6b6b"; ctx.fillText("Free ripples: E = mQ", mx(2.0), my(14.5));
-      ctx.fillStyle = "#a8ff80"; ctx.fillText("Bound Q-ball E(Q)", mx(9.5), my(5.2));
+      ctx.fillStyle = "#ff6b6b"; ctx.fillText("Free ripples: E = mQ", mx(1.5), my(11.5));
+      ctx.fillStyle = "#a8ff80"; ctx.fillText("Bound Q-ball E(Q)", mx(7.5), my(4.0));
     }
   }
   return { draw };
