@@ -4,6 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SpecRel 4D — Special-Relativistic Spacetime Raytracer (WASM + WebGPU)</title>
+  <script>
+    // With no mode in the URL (?scene=, ?mp= or ?p2p=), this page is the demo menu and the 3D
+    // game never loads. Decided before the body renders, so the game UI never flashes up.
+    (() => {
+      const q = new URLSearchParams(location.search);
+      if (!["scene", "mp", "p2p"].some((k) => q.has(k))) {
+        document.documentElement.classList.add("menu");
+        document.title = "SpecRel — Special-Relativity Demos";
+      }
+    })();
+  </script>
   <style>
     :root {
       --bg: #070a12;
@@ -162,6 +173,79 @@
     [hidden] {
       display: none !important;
     }
+    html.menu body > :not(#launcher), html:not(.menu) #launcher {
+      display: none !important;
+    }
+    #launcher {
+      width: 100%;
+      max-width: 960px;
+      padding: 28px 16px 56px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    #launcher h1 {
+      margin: 0;
+      font-size: 20px;
+      color: var(--accent);
+      letter-spacing: 0.6px;
+    }
+    #launcher .tagline {
+      margin: 4px 0 0;
+      color: var(--muted);
+    }
+    #launcher h2 {
+      margin: 32px 0 4px;
+      font-size: 13px;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    #launcher .section-note {
+      margin: 0 0 12px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 10px;
+    }
+    .card {
+      display: block;
+      width: 100%;
+      padding: 12px 14px;
+      text-align: left;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font: inherit;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .card:hover {
+      background: #1a243d;
+      border-color: var(--cyan);
+    }
+    .card .name {
+      display: block;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+    .card .desc {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    #launcher .experimental {
+      margin: 14px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    #launcher .experimental a {
+      color: var(--muted);
+    }
     #mp-banner {
       position: absolute;
       left: 50%;
@@ -188,10 +272,6 @@
     a.mp-link {
       color: var(--cyan);
       font-size: 12px;
-    }
-    .mp-sep {
-      color: var(--muted);
-      margin: 0 4px;
     }
     #p2p-panel {
       position: absolute;
@@ -268,6 +348,39 @@
   </style>
 </head>
 <body>
+  <main id="launcher">
+    <h1>SPECREL</h1>
+    <p class="tagline">Interactive special relativity: what moving things really look like, and how they can collide.</p>
+
+    <h2>3D spacetime raytracer</h2>
+    <p class="section-note">Fly through 4D worldtubes and see them down your past light cone. Needs a WebGPU browser to run fast (Chrome, Edge, Firefox, Safari).</p>
+    <div class="cards">
+      <a class="card" href="?scene=0"><span class="name">Twin Paradox</span><span class="desc">A stay-at-home and a traveller at up to 0.94c reunite with an 8 s gap on their clocks.</span></a>
+      <a class="card" href="?scene=1"><span class="name">Barn &amp; Pole</span><span class="desc">An 8 m pole at 0.85c fits in a 5 m barn, or doesn't, depending on whose "now" you use.</span></a>
+      <a class="card" href="?scene=2"><span class="name">Terrell–Penrose Street</span><span class="desc">Fast cubes look rotated rather than squashed, and a sphere stays circular.</span></a>
+      <a class="card" href="?scene=3"><span class="name">Einstein Train Sync</span><span class="desc">Lab-synchronised and train-synchronised clocks disagree: relativity of simultaneity.</span></a>
+      <a class="card" href="?scene=4"><span class="name">Relativistic Carousel</span><span class="desc">Clocks orbiting at 0.80c run slow against a master clock at the centre.</span></a>
+      <a class="card" href="?scene=5"><span class="name">Billiards (Dynamic)</span><span class="desc">Causal relativistic collisions you can shoot at with a laser.</span></a>
+    </div>
+
+    <h2>2D demos</h2>
+    <p class="section-note">Light, standalone pages: no WebGPU needed.</p>
+    <div class="cards">
+      <a class="card" href="billiards2d/index.html"><span class="name">Causal Billiards</span><span class="desc">Relativistic collisions top-down, conserving energy and 4-momentum to rounding error.</span></a>
+      <a class="card" href="pool2d/index.html"><span class="name">Relativistic Pool</span><span class="desc">Q-ball solitons in a medium where waves travel at 0.72c: bounces, mergers, Cherenkov wakes.</span></a>
+      <a class="card" href="strings2d/index.html"><span class="name">Relativistic Strings</span><span class="desc">Nambu–Goto strings and point masses: breathing loops, cusps, reconnection.</span></a>
+    </div>
+
+    <h2>Two players</h2>
+    <p class="section-note">A relativistic dogfight in the billiards scene: each player flies a ship and fires a laser.</p>
+    <div class="cards">
+      <button class="card" id="lobby-create"><span class="name">Online match</span><span class="desc">Creates a lobby and gives you a link to send to the other player.</span></button>
+      <button class="card" id="mp-start"><span class="name">Same computer</span><span class="desc">Opens both players in two tabs of this browser.</span></button>
+    </div>
+    <p class="experimental">Experimental, less supported: play peer to peer with no server by swapping codes over chat
+      (<a href="?p2p=host">host</a> · <a href="?p2p=join">join</a> · <a href="online.html">how it works</a>).</p>
+  </main>
+
   <header>
     <div class="brand">
       SPECREL 4D <span>Special-Relativistic 4D Minkowski Spacetime Raytracer</span>
@@ -308,19 +421,8 @@
 
   <div class="controls-bar">
     <div class="btn-row" id="mp-row">
-      <span class="row-label">2-Player:</span>
-      <span id="mp-single">
-        <button id="mp-start">Start 2-player match</button>
-        <button id="lobby-create">Create online lobby</button>
-        <a class="mp-link" href="?mp=0">Player 1</a>
-        <a class="mp-link" href="?mp=1" target="_blank">Player 2</a>
-        <span class="mp-sep">·</span>
-        <a class="mp-link" href="?p2p=host">Host online</a>
-        <a class="mp-link" href="?p2p=join">Join online</a>
-        <a class="mp-link" href="online.html">How?</a>
-      </span>
+      <a class="mp-link" href="./">&larr; All demos</a>
       <span id="mp-label" hidden></span>
-      <span class="hint" id="mp-hint">Two tabs of this browser, or an online lobby with a link to share; each player controls a ship</span>
     </div>
     <div class="btn-row" id="scene-row">
       <span class="row-label">Scenes:</span>
@@ -614,8 +716,6 @@
     // Ferry opaque frames between WASM's QueueLink and the transport: a BroadcastChannel (two
     // tabs, same origin) or a WebRTC data channel (peer to peer).
     function setupMultiplayer(wasm) {
-      document.getElementById("mp-single").hidden = true;
-      document.getElementById("mp-hint").hidden = true;
       const label = document.getElementById("mp-label");
       label.hidden = false;
       const kind = p2pRole ? "ONLINE MATCH" : "2-PLAYER MATCH";
@@ -952,6 +1052,9 @@
 
         wasm.web_init(gpuAvailable ? 1 : 0, mpPlayer);
         const net = wasm.web_is_multiplayer() !== 0 ? setupMultiplayer(wasm) : null;
+        // `?scene=N` (from the menu) starts in scene N, as if its button were pressed.
+        const startSceneBtn = document.getElementById(`scene-btn-${params.get("scene")}`);
+        if (!net && startSceneBtn) wasm.web_key_event(Number(startSceneBtn.dataset.key), 1, 0);
         const mpBanner = document.getElementById("mp-banner");
         let bannerText = "";
 
@@ -1325,6 +1428,8 @@
 
           if (sceneIdx !== prevSceneIdx) {
             prevSceneIdx = sceneIdx;
+            // Keep the URL on the scene shown, so a reload or a shared link comes back to it.
+            if (!net) history.replaceState(null, "", `?scene=${sceneIdx}`);
             for (let i = 0; i < wasm.web_scene_count(); i++) {
               const b = document.getElementById(`scene-btn-${i}`);
               if (b) b.classList.toggle("active-scene", i === sceneIdx);
@@ -1460,7 +1565,7 @@
       }
     }
 
-    main();
+    if (!document.documentElement.classList.contains("menu")) main();
   </script>
 </body>
 </html>

@@ -31,7 +31,7 @@ neighbours wait for it in `contacts()`, and the whole world stalls while the cam
 
 ## Recommendations (most important first)
 
-### 1. Port the 2D demo's contact rules (`billiards2d/index.html`)
+### 1. Port the 2D demo's contact rules (`web/billiards2d/index.html`)
 
 The Rust `contact_impulse` solves a new collision from the body's *felt* velocity. When a puck
 is hit again before it has felt an earlier hit (dense racks, pile-ups), this mixes inconsistent
@@ -106,7 +106,7 @@ Two genuinely clean paths remain (detailed in [`DYNAMIC_MODE_PLAN.md`](DYNAMIC_M
    string action on staggered timelike spacetime diamonds ($\lambda\Delta s \le \Delta\tau \le
    \lambda\Delta s / c_L$). Exact $(E, \mathbf{P}, \mathbf{L}, \mathbf{K})$ via Discrete
    Noether, zero-slack causality, and exact 0D endpoint contacts for a 1D Newton's cradle.
-2. **Relativistic Pool (2+1D Q-ball field in a $c_m < c$ pool medium, [`pool2d/index.html`](../pool2d/index.html)):**
+2. **Relativistic Pool (2+1D Q-ball field in a $c_m < c$ pool medium, [`web/pool2d/index.html`](../web/pool2d/index.html)):**
    Putting the table inside a literal medium with wave speed $c_m < \sqrt{2/3}\,c$ on a
    hexagonal grid ($h = c\Delta t$) fits the physical wave cone strictly inside a vacuum-causal
    stencil—yielding bit-exact zero-slack causality w.r.t. vacuum $c = 1$, exact $U(1)$ charge

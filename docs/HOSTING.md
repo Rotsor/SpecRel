@@ -120,7 +120,7 @@ On your own machine, from the SpecRel checkout:
 
 ```bash
 cargo build --release --target wasm32-unknown-unknown
-rsync -v web/index.html web/online.html target/wasm32-unknown-unknown/release/spec-rel.wasm root@SERVER:/var/www/app/
+rsync -rv web/index.html web/online.html web/billiards2d web/pool2d web/strings2d target/wasm32-unknown-unknown/release/spec-rel.wasm root@SERVER:/var/www/app/
 ```
 
 rsync replaces each file in one step, so nobody loads half a file. Run the same two commands for
@@ -137,7 +137,7 @@ curl https://rendezvous.example.com/v1/ice-servers
 
 The first answers `{"ok":true,"rooms":0,"bytes":0}`. The second lists the STUN servers, plus your
 TURN URLs with a username and credential if the relay is configured. Then open
-`https://rendezvous.example.com/`, press **Create online lobby**, and open the link it shows in
+`https://rendezvous.example.com/`, press **Online match** in the menu, and open the link it shows in
 another browser or on another computer. The game stays paused with **WAITING FOR A PLAYER TO
 JOIN** until the second player arrives.
 
