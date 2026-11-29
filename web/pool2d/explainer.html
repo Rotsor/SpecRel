@@ -120,13 +120,13 @@
       that holds its shape forever without any hard wall or rigid shell. It requires <b>both</b> ingredients below:
     </p>
     <ul>
-      <li><b>A nonlinear "sticky" potential</b> <code>U(|&psi;|&sup2;)</code> that lowers the field's energy at medium amplitude (acting like surface tension) and stiffens again at high amplitude (preventing collapse).</li>
-      <li><b>A spinning internal phase</b> <code>e<sup>i&omega;t</sup></code> (a complex field carrying conserved <i>U</i>(1) charge <code>Q</code>). Remove the spin and even a nonlinear lump collapses and radiates away!</li>
+      <li><b>A nonlinear "sticky" potential energy</b> <code>U(|&psi;|&sup2;)</code> that depends <b>only on the squared amplitude <code>|&psi;|&sup2;</code></b> (never on the phase angle). It lowers the energy at medium amplitude (acting like surface tension) and stiffens again at high amplitude (preventing collapse).</li>
+      <li><b>A spinning internal phase</b> <code>e<sup>i&omega;t</sup></code>, which carries a conserved <b>charge <code>Q</code></b> (guaranteed by phase-rotation symmetry—called <i>U</i>(1) in physics, short for "1&times;1 unitary rotations" <code>e<sup>i&phi;</sup></code> and unrelated to the potential <code>U</code>). Remove the spin and even a nonlinear lump collapses and radiates away!</li>
     </ul>
     <div class="eq">
       &part;<sub>t</sub>&sup2;&psi; &minus; &part;<sub>x</sub>&sup2;&psi; + <span class="c-acc">U'(|&psi;|&sup2;)</span> &psi; = 0
       &nbsp;&nbsp;&nbsp;&nbsp;with&nbsp;&nbsp;
-      <span class="c-acc">U(|&psi;|&sup2;)</span> = m&sup2;|&psi;|&sup2; &minus; &frac12;&alpha;|&psi;|&sup4; + &frac13;&beta;|&psi;|&sup6;
+      <span class="c-acc">U(|&psi;|&sup2;)</span> = m&sup2;|&psi;|&sup2; &minus; &frac12;&alpha;|&psi;|<sup>4</sup> + &frac13;&beta;|&psi;|<sup>6</sup>
       &nbsp;&nbsp;<span class="dim">(here m=1, &alpha;=2, &beta;=1, c=1)</span>
     </div>
 
@@ -172,7 +172,7 @@
       <span class="c-vio">&part;<sub>t</sub>&sup2;f<sub>env</sub></span> =
       <span class="c-cyan">f''(x)</span>
       + <span class="c-grn">&omega;&sup2; f(x)</span>
-      &minus; <span class="c-acc">(m&sup2; &minus; &alpha;f&sup2; + &beta;f&sup4;) f(x)</span>
+      &minus; <span class="c-acc">(m&sup2; &minus; &alpha;f&sup2; + &beta;f<sup>4</sup>) f(x)</span>
       &nbsp;=&nbsp; <b>0</b>
     </div>
     <p>
@@ -226,7 +226,7 @@
       (with extra viscous friction <code>(d&minus;1)/r</code> in 2D/3D!).
     </p>
     <div class="eq">
-      V<sub>mech</sub>(f) = &frac12;(<span class="c-grn">&omega;&sup2;</span> &minus; m&sup2;) f&sup2; + &frac14;&alpha; f&sup4; &minus; &frac16;&beta; f&sup6;
+      V<sub>mech</sub>(f) = &frac12;(<span class="c-grn">&omega;&sup2;</span> &minus; m&sup2;) f&sup2; + &frac14;&alpha; f<sup>4</sup> &minus; (1/6)&beta; f<sup>6</sup>
       &nbsp;&nbsp;&nbsp;&nbsp;<span class="dim">Q-balls exist iff &omega;<sub>min</sub> = 0.50 &lt; &omega; &lt; m = 1.00</span>
     </div>
     <p>
@@ -273,10 +273,12 @@
     <span class="step-tag">Step 4 · Stability &amp; Binding</span>
     <h2>Why it can't evaporate into ripples—and why mergers radiate</h2>
     <p>
-      The global phase symmetry <code>&psi; &rarr; e<sup>i&phi;</sup>&psi;</code> conserves total <b>charge</b>
+      Because the potential energy <code>U(|&psi;|&sup2;)</code> ignores phase angle, rotating every point's phase by
+      <code>&psi; &rarr; e<sup>i&phi;</sup>&psi;</code> (circle / <i>U</i>(1) symmetry—unrelated to the potential <code>U</code>)
+      leaves the physics unchanged, and by Noether's theorem conserves total <b>charge</b>
       <code>Q = 2 &int; Im(&psi;* &part;<sub>t</sub>&psi;) dx = 2&omega; &int; f&sup2; dx</code>.
       Free small-amplitude ripples cost at least <code>m = 1.00</code> unit of energy per unit of charge <code>Q</code>.
-      Inside our Q-ball, the attractive <code>&minus;&frac12;&alpha;f&sup4;</code> term dips <code>U(f&sup2;)/f&sup2;</code> below <code>m&sup2; = 1</code>,
+      Inside our Q-ball, the attractive <code>&minus;&frac12;&alpha;f<sup>4</sup></code> term dips <code>U(f&sup2;)/f&sup2;</code> below <code>m&sup2; = 1</code>,
       so storing charge inside a lump costs strictly <b>less than <code>m</code> per unit of <code>Q</code></b>:
     </p>
     <div class="eq">
@@ -316,7 +318,7 @@
       to velocity <code>v</code> contracts its width by <code>&gamma;</code> <b>and</b> tilts its internal clock across space:
     </p>
     <div class="eq">
-      &psi;(x, t) = f(&gamma;(x &minus; vt)) &middot; exp<Big>(</Big>i [&theta;<sub>0</sub> + &omega;&gamma;(t &minus; <span class="c-acc">vx/c<sub>m</sub>&sup2;</span>)]<Big>)</Big>
+      &psi;(x, t) = f(&gamma;(x &minus; vt)) &middot; exp(i [&theta;<sub>0</sub> + &omega;&gamma;(t &minus; <span class="c-acc">vx/c<sub>m</sub>&sup2;</span>)])
     </div>
     <p>
       When two Q-balls collide, their complex fields simply <b>add</b> in the overlap region:
