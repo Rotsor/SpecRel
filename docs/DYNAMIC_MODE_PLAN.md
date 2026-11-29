@@ -292,7 +292,7 @@ $c_L = \sqrt{\frac{\lambda\, dT/d\lambda}{\rho - T}}$.
   collisions, see §5.10 below.)
 
 ### 5.6 Nambu–Goto strings (light-speed "flux strings")
-Prototyped in [`strings2d/index.html`](../strings2d/index.html). Here $T = \mu = \rho$, so
+Prototyped in [`web/strings2d/index.html`](../web/strings2d/index.html). Here $T = \mu = \rho$, so
 transverse waves travel at **exactly $c$** and free motion is the exact sum of two travelling
 waves $x(\sigma, t) = \frac{1}{2}[a(t+\sigma) + b(t-\sigma)]$ with exact $(E, \mathbf{P},
 \mathbf{L}, \mathbf{K})$ conservation.
@@ -333,7 +333,7 @@ Born rigidity.
 ### 5.10 Relativistic Pool (2+1D Q-Ball Field in a $c_m < c$ Pool Medium)
 A literal "pool" on the billiard table—a 2+1D local complex scalar field $\psi = \psi_1 +
 i\psi_2$ with its own medium wave speed $c_m < c$ (prototyped in
-[`pool2d/index.html`](../pool2d/index.html))—resolves the 2D relativistic billiards impasse
+[`web/pool2d/index.html`](../web/pool2d/index.html))—resolves the 2D relativistic billiards impasse
 without rigid-body hacks, retarded-force energy blowups, or on-shell carrier entropy horrors:
 
 * **Zero-slack causality via $c_m < c$ on a hexagonal grid:** For a $c = 1$ wave equation on any
@@ -616,7 +616,7 @@ visible stale tips in Frontier view. Static scenes must stay pixel-identical.
   rendered via a 3D `(x, z, t)` GPU ring-buffer texture sampled on the table slab in
   `render.wgsl` (no per-step BVH rebuilds).
 * **Strings & Tethers (scene 0, §5.5–§5.6):**
-  * **Nambu–Goto strings** (ported from `strings2d/index.html`) for exact $c$ transverse waves
+  * **Nambu–Goto strings** (ported from `web/strings2d/index.html`) for exact $c$ transverse waves
     and reconnection.
   * **1D variational elastic tethers & rods** (staggered timelike spacetime diamonds) for
     longitudinal tugs, exact 1D Newton's cradle, and Bell's-paradox snapping.

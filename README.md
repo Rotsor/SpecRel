@@ -67,7 +67,7 @@ Two players each fly a ship over the billiards table, and both see the same caus
 
 * **Desktop:** `cargo run --release -- --host [PORT]` (player 1; port 7777 by default) and `cargo run --release -- --join HOST:PORT` (player 2).
 * **Desktop, peer to peer through NATs:** both players run `cargo run --release -- --p2p`, then paste each other's code (each player's public address comes from STUN). To skip the pasting, someone with a public IP runs `cargo run --release -- --rendezvous`, and both players run `--p2p ROOM@SERVER` with the same room name.
-* **Browser:** open `index.html?mp=0` and `index.html?mp=1` in two tabs of the same browser, or play on two computers peer to peer over WebRTC: one player opens `index.html?p2p=host`, the other opens `index.html?p2p=join`, and they swap the invite and reply codes. To skip the codes, serve the game next to the generic rendezvous server `rendezvous/server.mjs`: one player presses **Create online lobby** and sends the link it shows, and the match starts (paused until then) when the other player opens it. A TURN relay on the same host covers networks with no direct path. See [`docs/HOSTING.md`](docs/HOSTING.md) to host it on a VPS and [`docs/MULTIPLAYER.md`](docs/MULTIPLAYER.md) for how it works.
+* **Browser:** the menu (`index.html`) offers both. **Same computer** opens `index.html?mp=0` and `index.html?mp=1` in two tabs of this browser. **Online match** needs the game served next to the generic rendezvous server `rendezvous/server.mjs`: one player presses it and sends the link it shows, and the match starts (paused until then) when the other player opens it. The browsers connect peer to peer over WebRTC, with a TURN relay on the same host for networks with no direct path. An experimental, less supported fallback needs no server: one player opens `index.html?p2p=host`, the other `index.html?p2p=join`, and they swap invite and reply codes by hand. See [`docs/HOSTING.md`](docs/HOSTING.md) to host it on a VPS and [`docs/MULTIPLAYER.md`](docs/MULTIPLAYER.md) for how it works.
 
 ---
 
@@ -113,19 +113,21 @@ Then serve the `web/` directory with any static HTTP server (for example using N
 python -m http.server 8080 --directory web
 ```
 
+The page opens on a menu of every demo, 3D and 2D, and the two-player modes. `index.html?scene=N` (0–5) goes straight into a 3D scene.
+
 On touch screens, the **Thrust** and **Teleport** button rows under the viewport stand in for the held `W A S D Space C` and `I J K L U O` keys.
 
 ### Companion 2D demo: causal billiards
 
-[`billiards2d/index.html`](billiards2d/index.html) is a standalone, dependency-free JavaScript page (no WASM, no build step: just open it) that runs the same causal collision model in 2D, top-down in the centre-of-momentum frame: offset two-ball hits, Newton's cradle, a billiard break, a converging ring and a periodic relativistic gas. It tracks the energy split (rest mass, heat as rest-mass gain, kinetic, impulses in transit) and total 4-momentum live, conserved to rounding error.
+[`web/billiards2d/index.html`](web/billiards2d/index.html) is a standalone, dependency-free JavaScript page (no WASM, no build step: just open it) that runs the same causal collision model in 2D, top-down in the centre-of-momentum frame: offset two-ball hits, Newton's cradle, a billiard break, a converging ring and a periodic relativistic gas. It tracks the energy split (rest mass, heat as rest-mass gain, kinetic, impulses in transit) and total 4-momentum live, conserved to rounding error.
 
 ### Companion 2D demo: relativistic strings
 
-[`strings2d/index.html`](strings2d/index.html) is another standalone page, exploring Nambu–Goto strings and point masses as dynamical primitives that need no rigid bodies. A string is stored as its two travelling waves and evaluated exactly at any time; only beads on its ends are time-stepped. Scenarios: a breathing loop, released polygons, a plucked string, free ends, spinning rods and cusped loops, a boosted loop beside its resting twin, a two-bead dumbbell you can kick, and loops that reconnect where they touch.
+[`web/strings2d/index.html`](web/strings2d/index.html) is another standalone page, exploring Nambu–Goto strings and point masses as dynamical primitives that need no rigid bodies. A string is stored as its two travelling waves and evaluated exactly at any time; only beads on its ends are time-stepped. Scenarios: a breathing loop, released polygons, a plucked string, free ends, spinning rods and cusped loops, a boosted loop beside its resting twin, a two-bead dumbbell you can kick, and loops that reconnect where they touch.
 
 ### Companion 2D demo: relativistic pool
 
-[`pool2d/index.html`](pool2d/index.html) puts the billiard table inside a physical 2+1D pool medium whose wave speed ($c_m = 0.72c$) sits strictly below vacuum $c = 1$ on a hexagonal lattice ($h = c\Delta t$). That fits the physical wave cone inside a vacuum-causal stencil, giving bit-exact zero-slack causality w.r.t. $c = 1$, machine-precision $U(1)$ charge conservation, and bounded symplectic energy with no entropy horrors. Scenarios: out-of-phase elastic bounce, in-phase sticky merger, a time-dilation phase gate (launch speed flips merge vs. bounce), a relativistic pool break, a vacuum ship dragging a Cherenkov bow wave ($v = 0.90c > c_m$), a live zero-slack causality shadow probe, and Q-ball / anti-Q-ball annihilation.
+[`web/pool2d/index.html`](web/pool2d/index.html) puts the billiard table inside a physical 2+1D pool medium whose wave speed ($c_m = 0.72c$) sits strictly below vacuum $c = 1$ on a hexagonal lattice ($h = c\Delta t$). That fits the physical wave cone inside a vacuum-causal stencil, giving bit-exact zero-slack causality w.r.t. $c = 1$, machine-precision $U(1)$ charge conservation, and bounded symplectic energy with no entropy horrors. Scenarios: out-of-phase elastic bounce, in-phase sticky merger, a time-dilation phase gate (launch speed flips merge vs. bounce), a relativistic pool break, a vacuum ship dragging a Cherenkov bow wave ($v = 0.90c > c_m$), a live zero-slack causality shadow probe, and Q-ball / anti-Q-ball annihilation. An opt-in **moving-frame view** (off by default; it records about 19 MB of field history) shows the pool on the "now" slice of a frame moving at $u$: synced by pool waves, balls moving with it come out round with their clocks in agreement, while syncing by vacuum light makes the medium visible.
 
 ---
 

@@ -66,7 +66,8 @@
   <h1>RELATIVISTIC POOL</h1>
   <span class="sub">2+1D hex-grid Q-balls · vacuum c = 1 · pool wave speed c<sub>m</sub> = 0.72c &lt; &radic;(2/3)c · h = c&Delta;t</span>
   <a href="./explainer.html" style="margin-left:auto">How Q-balls work &rarr;</a>
-  <a href="../web/" style="margin-left:14px">SpecRel 4D &rarr;</a>
+  <a id="home-link" href="../" style="margin-left:14px">&larr; All demos</a>
+  <script>if (location.protocol === "file:") document.getElementById("home-link").href = "../index.html";</script>
 </header>
 <main>
   <div class="view">
@@ -117,6 +118,25 @@
       <label class="check"><input type="checkbox" id="show-cones" checked /> Show vacuum light cone (c) &amp; pool cone (c<sub>m</sub>) / Mach wake</label>
     </section>
     <section>
+      <h2>Moving-frame view</h2>
+      <label class="check"><input type="checkbox" id="frame-on" /> Show the pool as a frame moving along x sees it</label>
+      <p class="desc" id="frame-cost">Off by default: it records the field's recent history (about <span id="frame-mb"></span> MB) and draws it on that frame's "now" slice.</p>
+      <div id="frame-controls" hidden>
+        <div class="param">
+          <label for="frame-u">Frame speed u</label>
+          <input type="range" id="frame-u" min="-0.64" max="0.64" step="0.01" value="0.40" />
+          <output id="frame-u-out">0.40</output>
+        </div>
+        <div class="param">
+          <label for="frame-sync">Clocks synced by</label>
+          <select id="frame-sync" style="grid-column: 2 / 4">
+            <option value="water">Pool waves, cₘ (the dwellers' own frame)</option>
+            <option value="vacuum">Vacuum light, c = 1</option>
+          </select>
+        </div>
+      </div>
+    </section>
+    <section>
       <h2>Conservation &amp; Disorder</h2>
       <table class="num" id="cons"></table>
       <canvas class="chart" id="chart-e"></canvas>
@@ -132,6 +152,7 @@
         <p><b>Why a literal pool?</b> On any 2D fixed explicit grid, CFL stability for a <i>c</i> = 1 wave equation requires the stencil polygon to contain the circular light cone of radius <i>c&Delta;t</i>, which forces stencil vertices strictly outside the light cone (leaking precursors faster than <i>c</i>). Putting the billiard table inside a physical medium with wave speed <i>c<sub>m</sub></i> &lt; <i>c</i> shrinks the physical cone so it fits inside a vacuum-causal stencil.</p>
         <p><b>Hexagonal lattice with zero-slack causality:</b> Every cell has 6 neighbours at exact distance <i>h</i> = <i>c&Delta;t</i> (= 0.30). Because no stencil link exceeds <i>c&Delta;t</i>, a perturbation at event <i>E</i><sub>0</sub> has literally <b>zero</b> floating-point effect outside the vacuum light cone <i>r</i> = <i>c</i>(<i>t</i> &minus; <i>t</i><sub>0</sub>). On a hex grid, leapfrog is CFL-stable up to <i>c<sub>m</sub></i> &le; &radic;(2/3)<i>c</i> &approx; 0.816<i>c</i> (we use 0.72<i>c</i>) and has <i>O</i>(<i>h</i><sup>4</sup>) rotational isotropy.</p>
         <p><b>Q-ball solitons:</b> The pool holds a complex scalar field &psi; obeying &part;<sub><i>t</i></sub><sup>2</sup>&psi; = <i>c<sub>m</sub></i><sup>2</sup>[&nabla;<sup>2</sup>&psi; &minus; (<i>m</i><sup>2</sup> &minus; &alpha;|&psi;|<sup>2</sup> + &beta;|&psi;|<sup>4</sup>)&psi;] with <i>m</i> = 1, &alpha; = 2, &beta; = 1. Exact radial profiles <i>f</i>(<i>r</i>)<i>e</i><sup><i>i&omega;t</i></sup> (&omega; = 0.70<i>c<sub>m</sub></i>) are solved by RK4 shooting and medium-Lorentz-boosted to velocity <b>v</b> (|<b>v</b>| &lt; <i>c<sub>m</sub></i>). Symplectic leapfrog conserves <i>U</i>(1) charge <i>Q</i> to ~10<sup>&minus;15</sup> and keeps total energy <i>E</i> bounded with zero secular drift (no entropy horrors).</p>
+        <p><b>Moving-frame view:</b> Everything made of &psi; obeys special relativity with <i>c<sub>m</sub></i> as its speed limit, so a pool-dweller moving at <i>u</i> syncs its clocks with pool waves and calls <i>t</i>&prime; = &gamma;(<i>t</i> &minus; <i>ux</i>/<i>c<sub>m</sub></i><sup>2</sup>) "now". That slice runs through the lab's past on one side of the pool, so the view replays recorded history: each column <i>x</i> shows the field at lab time <i>t</i>(<i>x</i>), tilted by <i>u</i>/<i>c<sub>m</sub></i><sup>2</sup>, squeezed along <i>x</i> by 1/&gamma;. Balls moving at <i>u</i> come out round and with uniform phase (their clocks agree), resting ones flatten, and outcomes don't change: the pool's physics can't tell the frames apart. Sync by vacuum light instead and the same frame sees lopsided Q-balls: the medium, the "ether", shows up. The hex grid itself is the one thing still at rest in the lab.</p>
         <p><b>Phase collisions &amp; Cherenkov wakes:</b> Opposite-phase Q-balls (&Delta;&theta; &approx; &pi;) repel and bounce elastically; in-phase Q-balls (&Delta;&theta; &approx; 0) attract and merge stickily. Because internal phase ticks in proper time, launch speed dilates phase and can flip a merger into a bounce. Meanwhile, a vacuum ship flying at <i>c<sub>m</sub></i> &lt; <i>v</i> &lt; <i>c</i> stays strictly subluminal yet drags a real Cherenkov bow wave at sin&theta; = <i>c<sub>m</sub></i>/<i>v</i>.</p>
         <p><b>Disorder / coarse-grained entropy:</b> Exact Hamiltonian evolution is time-reversible, so fine-grained entropy is constant. We track two complementary coarse-grained measures in one pass: (1) <b>Ripples %</b> splits energy into coherent Q-ball cores (|&psi;| &ge; 0.22) vs. low-amplitude radiation waves (analogous to heat); (2) <b>Spatial entropy</b> <i>S</i> = &minus;&sum; <i>p<sub>i</sub></i> ln <i>p<sub>i</sub></i> (with <i>p<sub>i</sub></i> = <i>H<sub>i</sub></i>/<i>E</i>) measures how spread out the energy is across the pool (effective area <i>e<sup>S</sup></i>/<i>N</i>). Watch a merger vs. a bounce: during a merger <i>S</i> briefly dips as two balls fuse while Ripples % climbs as radiation escapes.</p>
       </details>
@@ -653,6 +674,93 @@ const absorbChk = document.getElementById("absorbing");
 const conesChk = document.getElementById("show-cones");
 const chartE = document.getElementById("chart-e");
 const chartS = document.getElementById("chart-s");
+const hintEl = document.getElementById("hint");
+const LAB_HINT = hintEl.textContent;
+const frameChk = document.getElementById("frame-on");
+const frameControls = document.getElementById("frame-controls");
+const frameUSlider = document.getElementById("frame-u");
+const frameUOut = document.getElementById("frame-u-out");
+const frameSyncSel = document.getElementById("frame-sync");
+
+// ---------------------------------------------------------------------------------------------
+// Moving-frame view: opt-in field history. Nothing is allocated or recorded while it is off.
+// Every HIST_STRIDE steps we keep psi on every other cell of the even rows (a rectangular
+// HNX x HNY sub-lattice, spacing 2h by sqrt(3)h), in a ring deep enough for the most tilted
+// "now" slice: lag |u| * WORLD_W / c_m^2 at the largest slider speed.
+// ---------------------------------------------------------------------------------------------
+const HIST_STRIDE = 2;
+const HNX = NX >> 1, HNY = NY >> 1, HN = HNX * HNY;
+const FRAME_U_MAX = 0.64;  // slider limit, < 0.9 c_m like launches
+const HIST_DT = HIST_STRIDE * DT;
+const HIST_FRAMES = Math.ceil(FRAME_U_MAX * WORLD_W / (CM * CM) / HIST_DT) + 3;
+const HIST_BYTES = HIST_FRAMES * HN * 2 * 4;
+let hist = null;           // { re, im: Float32Array(HIST_FRAMES * HN), first, newest: frame numbers }
+
+function histRecord() {
+  if (!hist || stepCount % HIST_STRIDE !== 0) return;
+  const f = stepCount / HIST_STRIDE;
+  const base = (f % HIST_FRAMES) * HN;
+  for (let b = 0; b < HNY; b++) {
+    const src = (2 * b) * NX;
+    const dst = base + b * HNX;
+    for (let a = 0; a < HNX; a++) {
+      hist.re[dst + a] = grid.r1[src + 2 * a];
+      hist.im[dst + a] = grid.i1[src + 2 * a];
+    }
+  }
+  if (hist.newest < 0) hist.first = f;
+  hist.newest = f;
+}
+
+function histReset() {
+  if (!hist) return;
+  hist.newest = -1;
+  histRecord();
+}
+
+// The oldest frame still held: recording began at `first`, and the ring keeps HIST_FRAMES.
+function histOldest() {
+  return Math.max(hist.first, hist.newest - HIST_FRAMES + 1);
+}
+
+// Where lab time t sits in the history: ring offsets of the two frames around it and the
+// weight of the later one. Returns false if t was not recorded (or is not yet recorded).
+const TAP_A = { s0: 0, s1: 0, w: 0 }, TAP_B = { s0: 0, s1: 0, w: 0 };
+function histTap(t, out) {
+  const fr = t / HIST_DT;
+  let f0 = Math.floor(fr);
+  let w = fr - f0;
+  if (f0 === hist.newest && w < 1e-9) { f0 -= 1; w = 1; }
+  if (f0 < histOldest() || f0 + 1 > hist.newest) return false;
+  out.s0 = (f0 % HIST_FRAMES) * HN;
+  out.s1 = ((f0 + 1) % HIST_FRAMES) * HN;
+  out.w = w;
+  return true;
+}
+
+// The frame moving at u along x, with clocks synced by signals of speed cs (c_m or 1), calls
+// t' = gamma (t - u (x - CX) / cs^2) "now". Its latest complete slice samples column x at lab
+// time t(x) = tNow + slope (x - xLead): the leading edge at the newest record, the rest earlier.
+function frameSlice() {
+  const u = parseFloat(frameUSlider.value);
+  const cs = frameSyncSel.value === "vacuum" ? 1 : CM;
+  const gamma = 1 / Math.sqrt(1 - (u * u) / (cs * cs));
+  const tNow = hist.newest * HIST_DT;
+  const slope = u / (cs * cs);
+  const xLead = u >= 0 ? WORLD_W : 0;
+  const tPrime = gamma * (tNow + slope * (CX - xLead));
+  return { u, cs, gamma, tNow, slope, xLead, tPrime };
+}
+
+function setFrameView(on) {
+  hist = on ? { re: new Float32Array(HIST_FRAMES * HN), im: new Float32Array(HIST_FRAMES * HN), first: 0, newest: -1 } : null;
+  frameControls.hidden = !on;
+  if (on) histRecord();  // history starts now; older parts of the slice fill in as it runs
+  hintEl.textContent = on
+    ? "Moving-frame view: launching and pokes are off here (uncheck it to edit the lab)"
+    : LAB_HINT;
+}
+document.getElementById("frame-mb").textContent = (HIST_BYTES / 1e6).toFixed(0);
 
 // Offscreen image buffer at native grid resolution (NX x NY)
 const offCanv = document.createElement("canvas");
@@ -743,6 +851,7 @@ function resetScenario() {
   if (res.autoPoke) {
     triggerPokeAt(NX >> 1, NY >> 1);
   }
+  histReset();
   updateHUD();
 }
 
@@ -759,6 +868,7 @@ function advanceOneStep() {
   }
   stepCount++;
   simTime = stepCount * DT;
+  histRecord();
 
   if (shadow && poke) {
     const rVac = simTime - poke.t0; // c = 1
@@ -825,13 +935,145 @@ function screenToWorld(sx, sy) {
   };
 }
 
+// Colour of one cell in view `mode` from psi now (rr, ii) and one step earlier (pr, pi),
+// written to SH (no allocation in the per-pixel loops).
+const SH = new Float64Array(3);
+const INV_DT = 1 / DT;
+function shadeCell(mode, rr, ii, pr, pi) {
+  const invDt = INV_DT;
+  const cm2 = CM * CM;
+  let R = 4, G = 7, B = 15;
+
+  if (mode === "clean") {
+    // Phase completely hidden: crisp marble-like Q-ball cores + gentle blue-slate ripples
+    const amp = Math.hypot(rr, ii);
+    if (amp > 1e-4) {
+      const core = Math.min(1, amp / 1.22);
+      const body = Math.pow(core, 1.35);
+      const ripple = Math.min(1, amp * 1.4) * (1 - core * 0.7);
+      R = 6 + 38 * ripple + 215 * body;
+      G = 11 + 82 * ripple + 235 * body;
+      B = 22 + 128 * ripple + 225 * Math.pow(core, 0.95);
+    }
+  } else if (mode === "subtle") {
+    // Crisp cores with muted pastel phase tint (low saturation, calm dark background)
+    const amp = Math.hypot(rr, ii);
+    if (amp > 1e-4) {
+      const core = Math.min(1, amp / 1.22);
+      const body = Math.pow(core, 1.15);
+      const ripple = Math.min(1, amp * 1.2) * (1 - core * 0.75);
+      const hue = Math.atan2(ii, rr) * (180 / Math.PI) + 180;
+      const tint = hsvToRgb(hue, 0.34, 0.95);
+      R = 6 + 32 * ripple + tint[0] * body;
+      G = 10 + 62 * ripple + tint[1] * body;
+      B = 20 + 96 * ripple + tint[2] * body;
+    }
+  } else if (mode === "phase") {
+    const amp = Math.hypot(rr, ii);
+    if (amp > 1e-4) {
+      const hue = Math.atan2(ii, rr) * (180 / Math.PI) + 180;
+      const core = Math.min(1, amp / 1.25);
+      const glow = Math.min(1, Math.pow(amp / 1.25, 0.56));
+      const sat = 0.85 - 0.35 * core * core;
+      const val = 0.04 + 0.96 * glow;
+      const rgb = hsvToRgb(hue, sat, val);
+      R = rgb[0]; G = rgb[1]; B = rgb[2];
+    }
+  } else if (mode === "energy") {
+    const dr = (rr - pr) * invDt, di = (ii - pi) * invDt;
+    const a2 = rr * rr + ii * ii;
+    const U = Math.max(0, M2 * a2 - 0.5 * ALPHA * a2 * a2 + (BETA / 3) * a2 * a2 * a2);
+    const dens = dr * dr + di * di + cm2 * U;
+    const v = Math.min(1, Math.pow(dens / 1.6, 0.42));
+    R = 6 + 249 * Math.min(1, v * 1.45);
+    G = 8 + 230 * Math.pow(v, 1.35);
+    B = 18 + 215 * (v < 0.5 ? v * 1.5 : (1 - (v - 0.5) * 1.1));
+  } else {
+    // U(1) charge density q = 2 Im(psi_0^* psi_1) / DT
+    const q = 2 * (pr * ii - pi * rr) * invDt;
+    const mag = Math.min(1, Math.pow(Math.abs(q) / 1.8, 0.48));
+    if (q >= 0) {
+      R = 6 + 60 * mag * mag;
+      G = 10 + 235 * mag;
+      B = 18 + 237 * mag;
+    } else {
+      R = 6 + 245 * mag;
+      G = 10 + 70 * mag * mag;
+      B = 18 + 210 * mag;
+    }
+  }
+  SH[0] = R; SH[1] = G; SH[2] = B;
+}
+
+// Offscreen image of the moving-frame slice, at history resolution (HNX x HNY).
+const frameCanv = document.createElement("canvas");
+frameCanv.width = HNX;
+frameCanv.height = HNY;
+const frameCtx = frameCanv.getContext("2d");
+const frameImg = frameCtx.createImageData(HNX, HNY);
+
+function renderFrameView() {
+  const data = frameImg.data;
+  const mode = viewSel.value;
+  const { re, im } = hist;
+  const sl = frameSlice();
+  for (let a = 0; a < HNX; a++) {
+    const t = sl.tNow + sl.slope * (2 * a * H - sl.xLead);
+    const okA = histTap(t, TAP_A);
+    // One step earlier, for the energy and charge views (rate of change); else reuse t.
+    const B_ = histTap(t - DT, TAP_B) ? TAP_B : TAP_A;
+    for (let b = 0; b < HNY; b++) {
+      const c = b * HNX + a;
+      const p = c * 4;
+      if (!okA) {
+        // Not recorded yet: this part of the frame's "now" is before the history began.
+        const stripe = ((a + b) & 4) ? 30 : 22;
+        data[p] = stripe; data[p + 1] = stripe + 2; data[p + 2] = stripe + 12; data[p + 3] = 255;
+        continue;
+      }
+      const wa = TAP_A.w, wb = B_.w;
+      const rr = re[TAP_A.s0 + c] * (1 - wa) + re[TAP_A.s1 + c] * wa;
+      const ii = im[TAP_A.s0 + c] * (1 - wa) + im[TAP_A.s1 + c] * wa;
+      const pr = re[B_.s0 + c] * (1 - wb) + re[B_.s1 + c] * wb;
+      const pi = im[B_.s0 + c] * (1 - wb) + im[B_.s1 + c] * wb;
+      shadeCell(mode, rr, ii, pr, pi);
+      data[p] = SH[0]; data[p + 1] = SH[1]; data[p + 2] = SH[2]; data[p + 3] = 255;
+    }
+  }
+  frameCtx.putImageData(frameImg, 0, 0);
+
+  // The moving frame measures the lab's pool contracted by 1/gamma along x.
+  ctx.fillStyle = "#04060b";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const vp = getViewport();
+  const w = vp.w / sl.gamma;
+  const ox = vp.ox + (vp.w - w) * 0.5;
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(frameCanv, ox, vp.oy, w, vp.h);
+  ctx.strokeStyle = "#2e4470";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(ox, vp.oy, w, vp.h);
+
+  // Which lab moment each edge shows: the slice's tilt through lab time.
+  const dpr = window.devicePixelRatio || 1;
+  ctx.font = `${11 * dpr}px ui-monospace, monospace`;
+  ctx.fillStyle = "#8fa3c7";
+  const tL = sl.tNow + sl.slope * (0 - sl.xLead);
+  const tR = sl.tNow + sl.slope * (WORLD_W - sl.xLead);
+  const yTxt = vp.oy + vp.h + 14 * dpr;
+  ctx.textAlign = "left";
+  ctx.fillText(`lab t = ${tL.toFixed(1)}`, ox, yTxt);
+  ctx.textAlign = "right";
+  ctx.fillText(`lab t = ${tR.toFixed(1)}`, ox + w, yTxt);
+  ctx.textAlign = "left";
+}
+
 function renderField() {
+  if (hist) { renderFrameView(); return; }
   const data = imgData.data;
   const mode = viewSel.value;
   const { r0, i0, r1, i1 } = grid;
   const hasShadow = shadow !== null && poke !== null;
-  const invDt = 1 / DT;
-  const cm2 = CM * CM;
 
   for (let j = 0; j < NY; j++) {
     const row = j * NX;
@@ -839,66 +1081,8 @@ function renderField() {
       const idx = row + i;
       const p = idx * 4;
       const rr = r1[idx], ii = i1[idx];
-      let R = 4, G = 7, B = 15;
-
-      if (mode === "clean") {
-        // Phase completely hidden: crisp marble-like Q-ball cores + gentle blue-slate ripples
-        const amp = Math.hypot(rr, ii);
-        if (amp > 1e-4) {
-          const core = Math.min(1, amp / 1.22);
-          const body = Math.pow(core, 1.35);
-          const ripple = Math.min(1, amp * 1.4) * (1 - core * 0.7);
-          R = 6 + 38 * ripple + 215 * body;
-          G = 11 + 82 * ripple + 235 * body;
-          B = 22 + 128 * ripple + 225 * Math.pow(core, 0.95);
-        }
-      } else if (mode === "subtle") {
-        // Crisp cores with muted pastel phase tint (low saturation, calm dark background)
-        const amp = Math.hypot(rr, ii);
-        if (amp > 1e-4) {
-          const core = Math.min(1, amp / 1.22);
-          const body = Math.pow(core, 1.15);
-          const ripple = Math.min(1, amp * 1.2) * (1 - core * 0.75);
-          const hue = Math.atan2(ii, rr) * (180 / Math.PI) + 180;
-          const tint = hsvToRgb(hue, 0.34, 0.95);
-          R = 6 + 32 * ripple + tint[0] * body;
-          G = 10 + 62 * ripple + tint[1] * body;
-          B = 20 + 96 * ripple + tint[2] * body;
-        }
-      } else if (mode === "phase") {
-        const amp = Math.hypot(rr, ii);
-        if (amp > 1e-4) {
-          const hue = Math.atan2(ii, rr) * (180 / Math.PI) + 180;
-          const core = Math.min(1, amp / 1.25);
-          const glow = Math.min(1, Math.pow(amp / 1.25, 0.56));
-          const sat = 0.85 - 0.35 * core * core;
-          const val = 0.04 + 0.96 * glow;
-          const rgb = hsvToRgb(hue, sat, val);
-          R = rgb[0]; G = rgb[1]; B = rgb[2];
-        }
-      } else if (mode === "energy") {
-        const dr = (rr - r0[idx]) * invDt, di = (ii - i0[idx]) * invDt;
-        const a2 = rr * rr + ii * ii;
-        const U = Math.max(0, M2 * a2 - 0.5 * ALPHA * a2 * a2 + (BETA / 3) * a2 * a2 * a2);
-        const dens = dr * dr + di * di + cm2 * U;
-        const v = Math.min(1, Math.pow(dens / 1.6, 0.42));
-        R = 6 + 249 * Math.min(1, v * 1.45);
-        G = 8 + 230 * Math.pow(v, 1.35);
-        B = 18 + 215 * (v < 0.5 ? v * 1.5 : (1 - (v - 0.5) * 1.1));
-      } else {
-        // U(1) charge density q = 2 Im(psi_0^* psi_1) / DT
-        const q = 2 * (r0[idx] * ii - i0[idx] * rr) * invDt;
-        const mag = Math.min(1, Math.pow(Math.abs(q) / 1.8, 0.48));
-        if (q >= 0) {
-          R = 6 + 60 * mag * mag;
-          G = 10 + 235 * mag;
-          B = 18 + 237 * mag;
-        } else {
-          R = 6 + 245 * mag;
-          G = 10 + 70 * mag * mag;
-          B = 18 + 210 * mag;
-        }
-      }
+      shadeCell(mode, rr, ii, r0[idx], i0[idx]);
+      let R = SH[0], G = SH[1], B = SH[2];
 
       if (hasShadow) {
         const diff = Math.abs(rr - shadow.r1[idx]) + Math.abs(ii - shadow.i1[idx]);
@@ -1135,6 +1319,16 @@ function updateHUD() {
   hudEl.innerHTML =
     `<b>t = ${simTime.toFixed(2)}</b>  (step ${stepCount})   ` +
     `grid ${NX}×${NY} hex   h = cΔt = ${H}   c<sub>m</sub> = ${CM}c`;
+  if (hist && hist.newest >= 0) {
+    const sl = frameSlice();
+    const need = Math.abs(sl.slope) * WORLD_W;
+    const have = (hist.newest - histOldest()) * HIST_DT;
+    hudEl.innerHTML +=
+      `<br><b>frame u = ${sl.u.toFixed(2)}c = ${(sl.u / CM).toFixed(2)}c<sub>m</sub></b>   ` +
+      `clocks synced by ${sl.cs === 1 ? "vacuum light" : "pool waves"}   γ = ${sl.gamma.toFixed(3)}   ` +
+      `<b>t′ = ${sl.tPrime.toFixed(2)}</b>` +
+      (have < need ? `   <span class="warn">recording history: ${have.toFixed(0)} of ${need.toFixed(0)}</span>` : "");
+  }
 
   consEl.innerHTML = `
     <tr><td><span class="sw" style="background:#66f2ff"></span>Kinetic |∂<sub>t</sub>ψ|²</td><td>${m.eKin.toFixed(4)}</td></tr>
@@ -1199,8 +1393,15 @@ stepBtn.addEventListener("click", () => {
 resetBtn.addEventListener("click", resetScenario);
 pokeBtn.addEventListener("click", () => triggerPokeAt(NX >> 1, NY >> 1));
 speedSlider.addEventListener("input", () => { speedOut.textContent = speedSlider.value; });
+frameChk.addEventListener("change", () => { setFrameView(frameChk.checked); updateHUD(); });
+frameUSlider.addEventListener("input", () => {
+  frameUOut.textContent = parseFloat(frameUSlider.value).toFixed(2);
+  updateHUD();
+});
+frameSyncSel.addEventListener("change", updateHUD);
 
 canvas.addEventListener("pointerdown", (e) => {
+  if (hist) return;  // the moving-frame view is not drawn in lab coordinates
   const rect = canvas.getBoundingClientRect();
   const w = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
   if (w.x < 0 || w.x > WORLD_W || w.y < 0 || w.y > WORLD_H) return;
@@ -1268,6 +1469,7 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
+frameChk.checked = false;  // the light lab view is the default, even if the browser restores the box
 buildParamControls();
 resetScenario();
 resize();
